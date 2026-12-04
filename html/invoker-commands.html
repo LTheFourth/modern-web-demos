@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoker Commands API · Modern Web Demos</title>
+  <!-- Shared deck styles: colors, buttons, code blocks, dialog and popover base look -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* ===== 1. Core concept ===== */
+
+    /* Row of chips that lists the built-in command names */
+    .cmds { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+    .cmds code { font-size: .85rem; }
+
+    /* A popover is position: fixed by default. margin: auto centers it in the viewport. */
+    #info[popover] { margin: auto; }
+
+    /* ===== 2. Real-world use case: image editor ===== */
+
+    /* Toolbar buttons: same width so the icons line up */
+    .editor .toolbar button { min-width: 2.75rem; font-size: 1.05rem; }
+
+    /* The "canvas" area. overflow: hidden clips the image when it is zoomed in. */
+    .stage {
+      display: grid; place-items: center;
+      height: 260px; margin-top: 1rem; overflow: hidden;
+      border-radius: 10px; background: var(--surface-2);
+    }
+
+    /* The fake photo: a gradient landscape with an emoji.
+       The transition animates the transform that the JS sets for each command. */
+    .photo {
+      display: grid; place-items: center;
+      width: 200px; aspect-ratio: 4 / 3; border-radius: 12px;
+      font-size: 4.5rem;
+      background: linear-gradient(#7dd3fc, #e0f2fe 62%, #86efac 62%, #22c55e);
+      box-shadow: 0 10px 25px rgb(0 0 0 / .2);
+      transition: transform .35s ease;
+    }
+  </style>
+</head>
+<body data-demo="invoker" data-base="../">
+<!--
+  DEMO: Invoker Commands API
+  A button says WHICH element it controls (commandfor="id")
+  and WHAT to do with it (command="...").
+  The browser handles the click, the accessibility state and the keyboard support.
+
+  Section 1 (core concept): open a dialog and toggle a popover with built-in commands. No JavaScript.
+  Section 2 (real-world use): an image editor toolbar. Custom commands fire a "command" event,
+  and one listener on the image handles every button.
+
+  Try live: open the dialog, toggle the popover, then click the toolbar buttons and look at the log line.
+-->
+<!-- data-demo tells shared.js which demo this is (top bar, support badge, arrow-key navigation).
+     data-base is the path back to the site root. -->
+<main>
+  <p class="eyebrow">HTML</p>
+  <h1>Invoker Commands API</h1>
+  <p class="lead">
+    A button declares <em>which element</em> it controls (<code>commandfor</code>) and <em>what it does</em>
+    (<code>command</code>). The browser wires up the click, the accessibility state and the keyboard support.
+  </p>
+
+  <!-- ===== 1. Core concept: control a dialog and a popover with zero JavaScript ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: control a dialog and a popover with zero JavaScript</h2>
+    <p>The button finds its target by id. Built-in commands map to the methods you would otherwise call from a click handler.</p>
+    <div class="split">
+      <div class="demo">
+        <div class="row">
+          <!-- commandfor="hello": the target is the element with id="hello".
+               command="show-modal": the browser calls hello.showModal() on click. -->
+          <button class="primary" commandfor="hello" command="show-modal">Open dialog</button>
+          <!-- command="toggle-popover": the browser calls info.togglePopover() on click.
+               It also sets aria-expanded on this button for screen readers. -->
+          <button commandfor="info" command="toggle-popover">Toggle popover</button>
+        </div>
+
+        <!-- The dialog target. It has no script attached to it. -->
+        <dialog id="hello">
+          <h3>Hello 👋</h3>
+          <p>A button with <code>command="show-modal"</code> opened this dialog. This page has no click handler for it.</p>
+          <!-- command="close": the browser calls hello.close() -->
+          <button commandfor="hello" command="close">Close</button>
+        </dialog>
+        <!-- The popover target. "popover" (auto) gives light dismiss: an outside click or Esc closes it. -->
+        <div id="info" popover>
+          <code>command="toggle-popover"</code> opened me.<br>Click outside or press Esc to close.
+        </div>
+
+        <!-- Reference list of all built-in command values, shown on screen -->
+        <p class="demo-label" style="margin-top:1.5rem">Built-in commands</p>
+        <div class="cmds">
+          <code>show-modal</code><code>close</code><code>request-close</code>
+          <code>show-popover</code><code>hide-popover</code><code>toggle-popover</code>
+          <code>--your-own</code>
+        </div>
+      </div>
+      <!-- Code shown on screen. shared.js turns this text block into a code panel. Do not edit for comments. -->
+      <script type="text/plain" class="code" data-lang="html">
+        <button commandfor="hello" command="show-modal">Open dialog</button>
+
+        <dialog id="hello">
+          <p>No click handler needed.</p>
+          <button commandfor="hello" command="close">Close</button>
+        </dialog>
+
+        <button commandfor="info" command="toggle-popover">Toggle popover</button>
+        <div id="info" popover>…</div>
+
+        <!-- Before: -->
+        <!-- btn.addEventListener('click', () => dialog.showModal()) -->
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: image editor toolbar with custom commands ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: image editor toolbar with custom commands</h2>
+    <p>
+      A custom command starts with <code>--</code>. The browser fires a <code>command</code> event on the target element.
+      One listener on the image handles every button. The buttons can live anywhere: a toolbar, a context menu or a shortcuts panel.
+    </p>
+    <div class="split">
+      <div class="demo editor">
+        <!-- Every button targets the same element (commandfor="photo").
+             Each command value is a custom name that starts with two hyphens.
+             The browser does nothing by itself for a custom command: it only fires a "command" event on #photo.
+             The title attribute is the tooltip, and the script also uses it as a readable label in the log. -->
+        <div class="toolbar row" role="toolbar" aria-label="Image tools">
+          <button commandfor="photo" command="--rotate-left"  title="Rotate left">⟲</button>
+          <button commandfor="photo" command="--rotate-right" title="Rotate right">⟳</button>
+          <button commandfor="photo" command="--zoom-in"      title="Zoom in">＋</button>
+          <button commandfor="photo" command="--zoom-out"     title="Zoom out">－</button>
+          <button commandfor="photo" command="--flip"         title="Flip horizontally">⇋</button>
+          <button commandfor="photo" command="--reset"        title="Reset">Reset</button>
+        </div>
+        <div class="stage">
+          <!-- The command target. role="img" + aria-label make the emoji "photo" readable for screen readers. -->
+          <div id="photo" class="photo" role="img" aria-label="Mountain landscape">🏔️</div>
+        </div>
+        <!-- Demo scaffolding: shows which command ran and which button sent it -->
+        <output id="log">Last command: none</output>
+      </div>
+      <div class="stack">
+        <!-- Code shown on screen (HTML and JS). Do not edit for comments. -->
+        <script type="text/plain" class="code" data-lang="html">
+          <button commandfor="photo" command="--rotate-left">⟲</button>
+          <button commandfor="photo" command="--zoom-in">＋</button>
+          <button commandfor="photo" command="--flip">⇋</button>
+
+          <div id="photo">🏔️</div>
+        </script>
+        <script type="text/plain" class="code" data-lang="js">
+          photo.addEventListener('command', (event) => {
+            switch (event.command) {
+              case '--rotate-left': state.rotate -= 90; break;
+              case '--zoom-in':     state.scale += 0.25; break;
+              case '--flip':        state.flip *= -1; break;
+            }
+            render();
+            // event.source is the button that was clicked
+          });
+        </script>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Removes the "find the element, add a click listener, call a method" boilerplate.</li>
+      <li>Built-in commands work before any JavaScript loads, and also in server-rendered pages.</li>
+      <li>The browser sets accessibility state for you, for example <code>aria-expanded</code> on popover invokers.</li>
+      <li>Custom <code>--commands</code> separate <em>what triggers</em> an action from <em>who handles</em> it.</li>
+      <li>Support: Chrome / Edge 135+, Firefox 144+, Safari 26.2+. Check the badge at the top for this browser.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== 2. Real-world use case: handle the custom commands =====
+  // Section 1 needs no script at all: built-in commands work on their own.
+
+  const photo = document.getElementById('photo');
+  const log = document.getElementById('log');
+
+  // Current editor state. The transform is rebuilt from it after every command.
+  const state = { rotate: 0, scale: 1, flip: 1 };
+
+  // One listener for all toolbar buttons.
+  // The browser fires "command" on the TARGET element (#photo), not on the button.
+  // event.command is the value of the button's command attribute.
+  // event.source is the button that sent the command.
+  photo.addEventListener('command', (event) => {
+    switch (event.command) {
+      case '--rotate-left':  state.rotate -= 90; break;
+      case '--rotate-right': state.rotate += 90; break;
+      case '--zoom-in':      state.scale = Math.min(state.scale + 0.25, 2); break;   // max 2x
+      case '--zoom-out':     state.scale = Math.max(state.scale - 0.25, 0.5); break; // min 0.5x
+      case '--flip':         state.flip *= -1; break;                                // mirror on the x axis
+      case '--reset':        Object.assign(state, { rotate: 0, scale: 1, flip: 1 }); break;
+    }
+
+    // Apply the state. A negative x scale mirrors the image. The CSS transition animates the change.
+    photo.style.transform =
+      `rotate(${state.rotate}deg) scale(${state.scale * state.flip}, ${state.scale})`;
+
+    // Demo scaffolding: show which button sent which command
+    const label = event.source.title || event.source.textContent.trim();
+    log.textContent = `Last command: ${event.command} (from the “${label}” button)`;
+  });
+</script>
+<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

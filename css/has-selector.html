@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>:has() selector · Modern Web Demos</title>
+  <!-- Shared deck styles: design tokens (colors), layout helpers, buttons, code blocks. -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* =====================================================================
+       1a. CORE CONCEPT: the parent reacts to the state of a child
+       ===================================================================== */
+
+    .choice {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .8rem 1rem; border: 2px solid var(--border); border-radius: 10px;
+      cursor: pointer; transition: background .15s, border-color .15s;
+    }
+    /* A:has(B) matches A when A contains an element that matches B.
+       Here: the <label class="choice"> is styled when the radio INSIDE it is checked.
+       Before :has(), this needed JavaScript to add a class to the parent. */
+    .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    /* The parent's state can also style other children of that parent. */
+    .choice:has(input:checked) .plan-name::after { content: " ✓ selected"; color: var(--accent); font-weight: 600; }
+
+    /* =====================================================================
+       1b. CORE CONCEPT: quantity query (layout from the number of children)
+       ===================================================================== */
+
+    .qty { list-style: none; padding: 0; margin: 1rem 0 .6rem; display: grid; gap: .4rem; }
+    .qty li { padding: .45rem .7rem; border-radius: 6px; background: var(--surface-2); text-align: center; }
+    /* "> li:nth-child(4)" exists only when the list has 4 or more items.
+       So this reads: "a list with at least 4 items uses 2 columns". */
+    .qty:has(> li:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+    /* At least 7 items: 3 columns. This rule comes later, so it wins. */
+    .qty:has(> li:nth-child(7)) { grid-template-columns: repeat(3, 1fr); }
+    /* The hint text next to the buttons uses the same queries,
+       one level higher (.demo contains .qty). It shows the active rule. */
+    .qty-hint::after { content: "1–3 items → list"; }
+    .demo:has(.qty > li:nth-child(4)) .qty-hint::after { content: "4–6 items → 2 columns"; }
+    .demo:has(.qty > li:nth-child(7)) .qty-hint::after { content: "7+ items → 3 columns"; }
+
+    /* =====================================================================
+       2a. REAL-WORLD USE CASE: form validation feedback, CSS only
+       ===================================================================== */
+
+    .signup { display: grid; gap: 1rem; }
+    .field { display: grid; gap: .3rem; }
+    .field label { font-weight: 600; font-size: .9rem; }
+    /* Required marker: the LABEL gets a "*" when the INPUT next to it is required.
+       The HTML stays the single source of truth (the required attribute). */
+    .field:has(input:required) label::after { content: " *"; color: var(--danger); }
+    .field .err { display: none; color: var(--danger); font-size: .85rem; }
+    /* :user-invalid matches only AFTER the user has interacted with the field
+       (typed and left it, or tried to submit). Unlike :invalid, it does not
+       show errors on a fresh, empty form. */
+    .field:has(input:user-invalid) label { color: var(--danger); }
+    .field:has(input:user-invalid) input { border-color: var(--danger); }
+    .field:has(input:user-invalid) .err { display: block; }   /* show the error message */
+    /* :user-valid: the field was edited and is now valid. Replaces the "*" with a check mark. */
+    .field:has(input:user-valid) label::after { content: " ✓"; color: var(--ok); }
+
+    .signup button[type="submit"] { justify-self: start; transition: opacity .2s; }
+    /* The whole form knows if ANY control is still invalid (:invalid, no
+       interaction needed). The button is only dimmed: it stays clickable, so the
+       browser can still show its native validation messages. */
+    .signup:has(:invalid) button[type="submit"] { opacity: .45; }
+    /* Success message: the script adds .done after a valid submit. */
+    .success { display: none; color: var(--ok); font-weight: 600; }
+    .signup.done .success { display: block; }
+
+    /* =====================================================================
+       2b. REAL-WORLD USE CASE: table row selection and bulk-action bar
+       ===================================================================== */
+
+    /* CSS counter that counts the selected rows. It starts at 0 here. */
+    .inbox { counter-reset: selected; }
+    .inbox table { width: 100%; border-collapse: collapse; }
+    .inbox td, .inbox th { padding: .55rem .6rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .inbox th { color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .inbox tbody tr { transition: background .15s; }
+    /* A row that contains a checked checkbox: highlight it and add 1 to the counter. */
+    .inbox tbody tr:has(input:checked) { background: var(--accent-soft); counter-increment: selected; }
+    .inbox tbody tr:has(input:checked) td:nth-child(3) { font-weight: 600; }   /* bold subject */
+
+    /* The bulk-action bar is hidden by default... */
+    .bulk {
+      display: none; align-items: center; gap: .6rem;
+      margin-top: .8rem; padding: .6rem .8rem; border-radius: 10px;
+      background: var(--accent); color: var(--accent-contrast);
+    }
+    /* ...and appears as soon as at least one row in the table body is checked. */
+    .inbox:has(tbody input:checked) .bulk { display: flex; }
+    .bulk .count { flex: 1; font-weight: 600; }
+    /* Prints the counter value. Counters are read in document order, so the bar
+       must come AFTER the table in the HTML to see the final count. */
+    .bulk .count::before { content: counter(selected) " selected"; }
+    .bulk button { padding: .3rem .7rem; font-size: .85rem; }
+  </style>
+</head>
+<body data-demo="has" data-base="../">
+<!--
+  DEMO: :has(), the parent selector
+  Shows that CSS can style an element from what it contains (its children and their state).
+
+  Section 1 (core concept):
+    a) Two radio cards. The card (the parent) highlights when its radio (the child) is checked.
+    b) A list that changes from 1 to 2 to 3 columns from the NUMBER of items. Click Add item / Remove item.
+
+  Section 2 (real-world use case), with no JavaScript for the styling:
+    a) A sign-up form. Type an invalid email and leave the field: the label turns red and the error shows.
+    b) An inbox table. Check some rows: they highlight, and a bar appears that counts them.
+
+  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+-->
+<main>
+  <p class="eyebrow">CSS</p>
+  <h1><code>:has()</code> — the parent selector</h1>
+  <p class="lead">
+    <code>A:has(B)</code> selects <em>A</em> if it contains something that matches <em>B</em>.
+    For the first time, CSS can style an element from its children, its later siblings or its state, with no JavaScript class toggling.
+  </p>
+
+  <!-- ===== 1. Core concept: style the parent from the child's state ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: style the parent from the child's state</h2>
+    <p>Left: the card reacts to its own checkbox. Right: the list changes its layout from the <em>number</em> of items it contains.</p>
+    <div class="split">
+      <div class="demo stack">
+        <!-- 1a. Each label is the parent. The radio inside drives its style through .choice:has(input:checked). -->
+        <label class="choice"><input type="radio" name="plan" checked> <span class="plan-name">Basic plan</span></label>
+        <label class="choice"><input type="radio" name="plan"> <span class="plan-name">Pro plan</span></label>
+        <hr style="border:0;border-top:1px solid var(--border);width:100%">
+        <!-- 1b. Quantity query. The buttons only add or remove list items (script at the end).
+             The column count is chosen by CSS from the number of items. -->
+        <div>
+          <div class="row">
+            <button id="add">+ Add item</button>
+            <button id="remove">− Remove item</button>
+            <!-- Text comes from CSS ::after and names the active rule. -->
+            <span class="qty-hint muted"></span>
+          </div>
+          <ul class="qty" id="qty"><li>1</li><li>2</li></ul>
+        </div>
+      </div>
+      <!-- On-screen code sample. shared.js turns this block into a pre element. -->
+      <script type="text/plain" class="code" data-lang="css">
+        /* Parent styled by the state of a child */
+        .choice:has(input:checked) {
+          border-color: var(--accent);
+          background: var(--accent-soft);
+        }
+
+        /* Quantity query: layout from the number of children */
+        .qty:has(> li:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+        .qty:has(> li:nth-child(7)) { grid-template-columns: repeat(3, 1fr); }
+
+        /* Previous sibling: a heading that is followed by a paragraph */
+        h2:has(+ p) { margin-bottom: 0; }
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: form validation and bulk selection ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: form validation and bulk selection, no JavaScript</h2>
+    <p>
+      The form field highlights its label and shows its error message from the input's validity.
+      The table highlights checked rows and shows a bulk-action bar that counts them, with only CSS.
+    </p>
+    <div class="split">
+      <!-- 2a. Sign-up form. Validity rules are plain HTML attributes (type, required, minlength).
+           CSS reads the resulting state through .field:has(input:user-invalid). -->
+      <div class="demo">
+        <p class="demo-label">Sign up</p>
+        <form class="signup" id="signup">
+          <!-- Each .field wraps one label, one input and one error message,
+               so :has() on .field can style all three together. -->
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" required placeholder="you@example.com">
+            <small class="err">Enter a valid email address.</small>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" required minlength="8" placeholder="At least 8 characters">
+            <small class="err">Use at least 8 characters.</small>
+          </div>
+          <button type="submit" class="primary">Create account</button>
+          <!-- Hidden until the script adds .done to the form after a valid submit. -->
+          <p class="success">✓ Account created (demo)</p>
+        </form>
+      </div>
+      <!-- 2b. Inbox. Checking a row highlights it and increments a CSS counter.
+           The .bulk bar must stay AFTER the table, because counters are read in document order. -->
+      <div class="demo inbox">
+        <p class="demo-label">Inbox</p>
+        <table>
+          <thead><tr><th></th><th>From</th><th>Subject</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox" aria-label="Select message from Alice"></td><td>Alice</td><td>Q4 report draft</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select message from Ben"></td><td>Ben</td><td>Lunch on Friday?</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select message from Chen"></td><td>Chen</td><td>Design review notes</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select message from Dana"></td><td>Dana</td><td>Invoice #4211</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select message from Eli"></td><td>Eli</td><td>Release checklist</td></tr>
+          </tbody>
+        </table>
+        <!-- The count text is generated by CSS (.bulk .count::before). The buttons are visual only. -->
+        <div class="bulk"><span class="count"></span><button>Archive</button><button>Delete</button></div>
+      </div>
+    </div>
+    <!-- On-screen code samples for section 2 (form on the left, table on the right). -->
+    <div class="split" style="margin-top:1rem">
+      <script type="text/plain" class="code" data-lang="css">
+        .field:has(input:user-invalid) label { color: var(--danger); }
+        .field:has(input:user-invalid) .err  { display: block; }
+        .field:has(input:required) label::after { content: " *"; }
+
+        /* The whole form knows if anything is still invalid */
+        .signup:has(:invalid) button[type="submit"] { opacity: .45; }
+      </script>
+      <script type="text/plain" class="code" data-lang="css">
+        .inbox { counter-reset: selected; }
+
+        tr:has(input:checked) {
+          background: var(--accent-soft);
+          counter-increment: selected;
+        }
+
+        .bulk { display: none; }
+        .inbox:has(tbody input:checked) .bulk { display: flex; }
+        .bulk .count::before { content: counter(selected) " selected"; }
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Removes a whole class of "add a class to the parent" JavaScript.</li>
+      <li>Page-level state: <code>body:has(dialog[open]) { overflow: hidden }</code> locks scrolling while a modal is open.</li>
+      <li>Combine it with <code>:user-invalid</code>, <code>:checked</code>, <code>:focus-within</code> and <code>:empty</code> for rich, stateful UI.</li>
+      <li>Baseline in all major browsers since December 2023.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== Demo scaffolding for section 1b =====
+  // The buttons only add and remove list items. The switch between
+  // list / 2 columns / 3 columns is done by the :has() rules in the CSS.
+  const qty = document.getElementById('qty');
+  document.getElementById('add').addEventListener('click', () => {
+    const li = document.createElement('li');
+    li.textContent = qty.children.length + 1;   // label = position in the list
+    qty.append(li);
+  });
+  document.getElementById('remove').addEventListener('click', () => qty.lastElementChild?.remove());
+
+  // ===== Demo scaffolding for section 2a =====
+  // Stops a real form submit (the page would reload).
+  // The browser fires 'submit' only when every field is valid, so reaching
+  // this handler means the form passed native validation.
+  const signup = document.getElementById('signup');
+  signup.addEventListener('submit', (e) => { e.preventDefault(); signup.classList.add('done'); });
+</script>
+<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

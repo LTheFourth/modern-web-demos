@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modern Web Platform · Demos</title>
+  <link rel="stylesheet" href="assets/shared.css">
+  <style>
+    header.hero { padding-block: 1rem 1.5rem; }
+    header.hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+    #demo-list h2 { font-size: 1.2rem; margin: 2.5rem 0 1rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    .card {
+      display: grid; gap: .4rem; align-content: start;
+      padding: 1.1rem 1.2rem; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--border);
+      color: inherit; text-decoration: none;
+      transition: border-color .15s, translate .15s;
+    }
+    .card:hover { border-color: var(--accent); translate: 0 -2px; }
+    .card strong { font-size: 1.1rem; }
+    .card .num { font: 600 .8rem/1 var(--mono); color: var(--accent); }
+    .card .muted { font-size: .92rem; }
+    .card .badge { justify-self: start; margin-top: .4rem; }
+    kbd { font: .85em var(--mono); padding: .1em .4em; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Presentation demos</p>
+      <h1>The modern web platform, without the libraries</h1>
+      <p class="lead">
+        One page per feature. Each page shows the core concept first, then a real-world use case.
+        Use <kbd>←</kbd> and <kbd>→</kbd> on any demo page to move to the previous or next demo.
+        The badge shows if the browser you present with supports the feature.
+      </p>
+    </header>
+    <div id="demo-list"></div>
+  </main>
+  <script src="assets/shared.js"></script>
+</body>
+</html>

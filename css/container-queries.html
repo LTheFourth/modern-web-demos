@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Container Queries · Modern Web Demos</title>
+  <!-- Shared deck styles: design tokens (colors), layout helpers, buttons, code blocks. -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* =====================================================================
+       1. CORE CONCEPT: one resizable container, one box that reacts to it
+       ===================================================================== */
+
+    .resizer {
+      /* Makes this element a "query container". Its children can now ask
+         about its width with @container. "inline-size" = width in a
+         horizontal writing mode. It also stops the container from sizing
+         itself from its children (size containment on the inline axis),
+         which prevents an infinite layout loop. */
+      container-type: inline-size;
+
+      /* Demo scaffolding: a native drag handle at the bottom-right corner.
+         resize only works when overflow is not "visible". */
+      resize: horizontal; overflow: auto;
+      width: 70%; min-width: 180px; max-width: 100%;
+      padding: .75rem; border: 2px dashed var(--border); border-radius: 12px;
+    }
+
+    .cq-box {
+      padding: 1rem; border-radius: 8px;
+      background: var(--surface-2);
+      /* cqi = 1% of the nearest container's inline size.
+         The text grows with the container, not with the viewport.
+         clamp() keeps it between 1rem and 2.2rem. */
+      font-size: clamp(1rem, 6cqi, 2.2rem);
+      transition: background .2s;
+    }
+
+    /* Default state (no query matches): narrow.
+       The label text comes from CSS, so the label also proves which rule is active. */
+    .cq-box .state::after { content: "narrow  (< 300px)"; }
+
+    /* Unnamed @container: queries the NEAREST ancestor that is a container
+       (here .resizer). Range syntax "width >= 300px" works like media queries. */
+    @container (width >= 300px) {
+      .cq-box { background: var(--accent-soft); }
+      .cq-box .state::after { content: "medium  (≥ 300px)"; }
+    }
+    /* Later rule wins when both match, so order the queries from small to large. */
+    @container (width >= 500px) {
+      .cq-box { background: var(--accent); color: var(--accent-contrast); }
+      .cq-box .state::after { content: "wide  (≥ 500px)"; }
+    }
+    /* Live width label (its text is set by the small script at the end). */
+    .cq-box .size { display: block; font: .8rem var(--mono); opacity: .75; }
+
+    /* =====================================================================
+       2. REAL-WORLD USE CASE: one product card, three placements
+       ===================================================================== */
+
+    /* Page mock-up: a sidebar column and a main column.
+       It is resizable too, so the presenter can squeeze every card at once. */
+    .page-mock {
+      display: grid; gap: 1rem;
+      grid-template-columns: 220px 1fr;
+      resize: horizontal; overflow: auto; min-width: 320px; max-width: 100%;
+      padding: 1rem; border: 2px dashed var(--border); border-radius: 12px;
+    }
+    .page-mock .main { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+    .page-mock .featured { grid-column: 1 / -1; }   /* full width of the main column */
+    .area-label { font: 600 .7rem/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+
+    /* Each card sits in a .slot wrapper that is the container.
+       Shorthand "container: <name> / <type>".
+       The name "card" lets the queries below target this container
+       explicitly, even if other containers are nested in between. */
+    .slot { container: card / inline-size; }
+
+    /* Base (narrow) layout of the card: everything stacked, description hidden.
+       Mobile-first: the queries below only ADD layout for wider containers. */
+    .product {
+      display: grid; gap: .75rem; padding: .9rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    }
+    .product .thumb {
+      display: grid; place-items: center;
+      aspect-ratio: 16 / 9; border-radius: 8px; font-size: 2.5rem;
+      background: linear-gradient(135deg, #c7d2fe, #fbcfe8);
+    }
+    .product h3 { margin: 0; font-size: 1rem; }
+    .product p { display: none; margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
+    .product .buy { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .product .price { font-weight: 700; font-size: 1.15rem; }
+    .product button { padding: .4rem .7rem; font-size: .85rem; }
+
+    /* Medium container (for example a two-column grid cell):
+       square image on the left, text on the right, description visible. */
+    @container card (width >= 340px) {
+      .product { grid-template-columns: 110px 1fr; align-items: center; }
+      .product .thumb { aspect-ratio: 1; }
+      .product p { display: block; }
+      .product .buy { grid-column: 2; }
+    }
+    /* Wide container (for example a full-width banner):
+       three columns, bigger title and a big price on the right. */
+    @container card (width >= 600px) {
+      .product { grid-template-columns: 170px 1fr auto; padding: 1.25rem; }
+      .product .thumb { font-size: 4rem; }
+      .product h3 { font-size: 1.35rem; }
+      .product .buy { grid-column: auto; flex-direction: column; align-items: end; }
+      .product .price { font-size: 1.8rem; }
+    }
+
+    /* A media query is still the right tool for the PAGE layout.
+       Container queries handle the COMPONENT layout. Both work together. */
+    @media (width < 700px) {
+      .page-mock, .page-mock .main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-demo="container" data-base="../">
+<!--
+  DEMO: Container Queries
+  Shows that a component can respond to the width of its container instead of the viewport.
+
+  Section 1 (core concept): a resizable box. Drag its bottom-right corner.
+    The inner box changes color and label at 300px and 500px, and its text scales with cqi units.
+    The window size never changes, which proves it is not a media query.
+
+  Section 2 (real-world use case): the same product card markup in a sidebar,
+    a two-column grid and a full-width banner. Each card picks its own layout.
+    Drag the dashed page mock-up to watch every card adapt on its own.
+
+  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+-->
+<main>
+  <p class="eyebrow">CSS</p>
+  <h1>Container Queries</h1>
+  <p class="lead">
+    Media queries ask "how wide is the <em>viewport</em>?". Container queries ask "how wide is <em>my container</em>?".
+    A component can then adapt to the place you put it, on any page and in any layout.
+  </p>
+
+  <!-- ===== 1. Core concept: drag the corner to resize the container ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: drag the corner to resize the container</h2>
+    <p>
+      <code>container-type: inline-size</code> makes an element a query container.
+      <code>@container</code> rules then react to its width. <code>cqi</code> units scale with it.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <!-- .resizer is the query container (container-type: inline-size). -->
+        <div class="resizer" id="resizer">
+          <!-- .cq-box is styled by the @container rules of its parent. -->
+          <div class="cq-box">
+            <!-- Text of .state comes from CSS ::after, so it always shows the active rule. -->
+            <span class="state"></span>
+            <!-- Live width readout, filled by the script at the end (demo only). -->
+            <span class="size" id="size">…</span>
+          </div>
+        </div>
+        <p class="muted" style="font-size:.85rem;margin:.6rem 0 0">↘ Drag the bottom-right corner of the dashed box. The viewport does not change.</p>
+      </div>
+      <!-- On-screen code sample. shared.js turns this block into a pre element. Keep it short. -->
+      <script type="text/plain" class="code" data-lang="css">
+        .resizer {
+          container-type: inline-size;
+        }
+
+        .cq-box { font-size: clamp(1rem, 6cqi, 2.2rem); }
+
+        @container (width >= 300px) {
+          .cq-box { background: var(--accent-soft); }
+        }
+        @container (width >= 500px) {
+          .cq-box { background: var(--accent); }
+        }
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: one product card, three layouts ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: one product card, three layouts</h2>
+    <p>
+      The <strong>same HTML and the same CSS</strong> render in a narrow sidebar, a two-column grid and a full-width banner.
+      You can also drag the dashed box: every card adapts on its own.
+    </p>
+
+    <!-- Page mock-up. Every card below has identical markup and classes.
+         Only the width of its .slot container differs. -->
+    <div class="page-mock">
+      <!-- Sidebar column (220px): the card stays in its narrow, stacked layout. -->
+      <div>
+        <div class="area-label">Sidebar · narrow</div>
+        <div class="slot">
+          <article class="product">
+            <div class="thumb">🎧</div>
+            <div class="info"><h3>Studio Headphones</h3><p>Noise-cancelling, 30-hour battery, foldable.</p></div>
+            <div class="buy"><span class="price">$199</span><button class="primary">Add to cart</button></div>
+          </article>
+        </div>
+      </div>
+      <!-- Main column: two medium cards, then one wide featured card. -->
+      <div class="main">
+        <div>
+          <div class="area-label">Grid · medium</div>
+          <div class="slot">
+            <article class="product">
+              <div class="thumb">⌚</div>
+              <div class="info"><h3>Smart Watch</h3><p>Heart rate, GPS and 7-day battery.</p></div>
+              <div class="buy"><span class="price">$249</span><button class="primary">Add to cart</button></div>
+            </article>
+          </div>
+        </div>
+        <div>
+          <div class="area-label">Grid · medium</div>
+          <div class="slot">
+            <article class="product">
+              <div class="thumb">📷</div>
+              <div class="info"><h3>Instant Camera</h3><p>Prints photos in 90 seconds.</p></div>
+              <div class="buy"><span class="price">$89</span><button class="primary">Add to cart</button></div>
+            </article>
+          </div>
+        </div>
+        <!-- .featured spans both grid columns, so its container is wide. -->
+        <div class="featured">
+          <div class="area-label">Featured · wide</div>
+          <div class="slot">
+            <article class="product">
+              <div class="thumb">💻</div>
+              <div class="info"><h3>Ultralight Laptop</h3><p>14-inch display, 18-hour battery, only 1.1 kg. Our best seller this month.</p></div>
+              <div class="buy"><span class="price">$1,299</span><button class="primary">Add to cart</button></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-screen code sample for section 2. -->
+    <div style="margin-top:1rem">
+      <script type="text/plain" class="code" data-lang="css">
+        .slot { container: card / inline-size; }   /* name / type */
+
+        .product { display: grid; }                 /* narrow: stacked, no description */
+
+        @container card (width >= 340px) {          /* medium: image left */
+          .product { grid-template-columns: 110px 1fr; }
+          .product p { display: block; }
+        }
+        @container card (width >= 600px) {          /* wide: banner with big price */
+          .product { grid-template-columns: 170px 1fr auto; }
+        }
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Truly reusable components: the card does not need to know which page or column it lives in.</li>
+      <li>Fewer layout variants and modifier classes such as <code>.card--sidebar</code> or <code>.card--wide</code>.</li>
+      <li>Container units (<code>cqi</code>, <code>cqb</code>) give fluid sizes relative to the component.</li>
+      <li>Style queries (<code>@container style(--theme: dark)</code>) can also react to custom property values.</li>
+      <li>Size container queries are Baseline in all major browsers since 2023.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== Demo scaffolding: live width readout for section 1 =====
+  // The layout changes are pure CSS. This script only prints the current
+  // container width, so the audience can see when a breakpoint is crossed.
+  const size = document.getElementById('size');
+  // ResizeObserver fires each time the observed element changes size
+  // (here: when the presenter drags the resize handle).
+  new ResizeObserver(([entry]) => {
+    // contentRect = content box, which is the size the @container rules measure.
+    size.textContent = `container width: ${Math.round(entry.contentRect.width)}px`;
+  }).observe(document.getElementById('resizer'));
+</script>
+<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

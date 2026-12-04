@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Native dialog · Modern Web Demos</title>
+  <!-- Shared deck styles: colors, buttons, code blocks, dialog and popover base look -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* ===== 1. Core concept ===== */
+
+    /* position: relative makes the demo box the containing block of the non-modal dialog */
+    .core-demo { position: relative; min-height: 210px; }
+
+    /* A dialog opened with show() is NOT in the top layer.
+       It is a normal absolutely positioned element, so we place it in the corner of the demo box. */
+    #non-modal { position: absolute; inset: auto 1rem 1rem auto; margin: 0; max-width: 18rem; }
+    #modal ul { padding-left: 1.2rem; margin: .5rem 0 1rem; }
+
+    /* Lock page scroll while any modal dialog is open.
+       :modal matches only a dialog opened with showModal(), not one opened with show(). */
+    body:has(dialog[open]:modal) { overflow: hidden; }
+
+    /* ::backdrop is the layer between a modal dialog and the page. It exists only for showModal(). */
+    dialog::backdrop { background: rgb(10 12 20 / .55); backdrop-filter: blur(3px); }
+
+    /* ===== 2. Real-world use case: file list ===== */
+    .files { list-style: none; margin: 0; padding: 0; }
+    .files li {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .6rem .25rem; border-bottom: 1px solid var(--border);
+    }
+    .files li:last-child { border-bottom: 0; }
+    .files .name { flex: 1; }
+    .files .size { color: var(--muted); font-size: .85rem; }
+    .files button { padding: .3rem .6rem; font-size: .85rem; }
+    /* Message when every file is deleted. The JS clears the list so that :empty matches. */
+    .files:empty::after { content: "No files left. Reload the page to restore them."; color: var(--muted); }
+
+    /* Confirmation dialog layout: buttons on the right */
+    #confirm h3 { margin-top: 0; }
+    #confirm .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
+  </style>
+</head>
+<body data-demo="dialog" data-base="../">
+<!--
+  DEMO: native dialog element
+  showModal() puts the dialog in the top layer, makes the page behind it inert,
+  traps focus, closes on Esc and adds a styleable ::backdrop.
+
+  Section 1 (core concept): show() (non-modal) next to showModal() (modal),
+  and how form method="dialog" returns a value in dialog.returnValue.
+  Section 2 (real-world use): one reusable "confirm delete" dialog for a file list.
+
+  Try live: open both dialogs, press Tab and Esc in the modal, click the backdrop,
+  then delete a file and cancel another one.
+-->
+<!-- data-demo and data-base are read by shared.js (top bar, support badge, arrow-key navigation) -->
+<main>
+  <p class="eyebrow">HTML</p>
+  <h1>Native <code>&lt;dialog&gt;</code></h1>
+  <p class="lead">
+    A real modal in one element. <code>showModal()</code> puts the dialog in the top layer, makes the rest of the page inert,
+    traps focus, closes on Esc and gives you a <code>::backdrop</code> to style.
+  </p>
+
+  <!-- ===== 1. Core concept: show() vs showModal() ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: <code>show()</code> vs <code>showModal()</code></h2>
+    <p>
+      <code>&lt;form method="dialog"&gt;</code> closes the dialog when you submit it.
+      The value of the clicked button becomes <code>dialog.returnValue</code>.
+    </p>
+    <div class="split">
+      <div class="demo core-demo">
+        <!-- The script at the bottom connects these buttons to show() and showModal() -->
+        <div class="row">
+          <button id="open-non-modal">dialog.show()</button>
+          <button id="open-modal" class="primary">dialog.showModal()</button>
+        </div>
+        <!-- Demo scaffolding: shows the returnValue after the modal closes -->
+        <output id="return-value">returnValue: (none yet)</output>
+
+        <!-- Non-modal dialog: opened with show(). No backdrop, no focus trap, the page stays usable. -->
+        <dialog id="non-modal">
+          <strong>Non-modal</strong>
+          <p>The page behind me is still interactive. No backdrop, no focus trap.</p>
+          <button id="close-non-modal">Close</button>
+        </dialog>
+
+        <!-- Modal dialog: opened with showModal().
+             closedby="any" adds light dismiss: a click on the backdrop closes it, like Esc does.
+             (Other values: "closerequest" = Esc only, "none" = only your own code closes it.) -->
+        <dialog id="modal" closedby="any">
+          <!-- method="dialog": submitting this form closes the dialog instead of sending a request.
+               The value of the submit button becomes dialog.returnValue. -->
+          <form method="dialog">
+            <h3 style="margin-top:0">Modal dialog</h3>
+            <ul>
+              <li>Focus stays inside (try Tab)</li>
+              <li>Esc closes it</li>
+              <li>The page behind is inert</li>
+              <li><code>closedby="any"</code>: a click on the backdrop closes it</li>
+            </ul>
+            <div class="row" style="justify-content:flex-end">
+              <!-- Each button is a submit button with its own value -->
+              <button value="cancel">Cancel</button>
+              <!-- autofocus: this button gets focus when the dialog opens -->
+              <button value="ok" class="primary" autofocus>OK</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <!-- Code shown on screen. shared.js turns these text blocks into code panels. Do not edit for comments. -->
+      <div class="stack">
+      <script type="text/plain" class="code" data-lang="html">
+        <dialog id="modal" closedby="any">
+          <form method="dialog">
+            <p>Are you sure?</p>
+            <button value="cancel">Cancel</button>
+            <button value="ok" autofocus>OK</button>
+          </form>
+        </dialog>
+      </script>
+      <script type="text/plain" class="code" data-lang="js">
+        openBtn.onclick = () => modal.showModal();
+        modal.onclose = () => console.log(modal.returnValue); // "ok" | "cancel"
+      </script>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: confirm before you delete ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: confirm before you delete</h2>
+    <p>
+      One reusable confirmation dialog for the whole list. The <code>close</code> event reads <code>returnValue</code>
+      and deletes the file only after the user confirms. Esc and backdrop clicks count as "cancel".
+    </p>
+    <div class="split">
+      <div class="demo">
+        <p class="demo-label">My files</p>
+        <!-- Each row stores its file name in data-name. The data-delete attribute marks the delete buttons,
+             so one click listener on the list handles all rows (event delegation). -->
+        <ul class="files" id="files">
+          <li data-name="Q4-report.pdf"><span>📄</span><span class="name">Q4-report.pdf</span><span class="size">2.4 MB</span><button data-delete>Delete</button></li>
+          <li data-name="team-photo.jpg"><span>🖼️</span><span class="name">team-photo.jpg</span><span class="size">5.1 MB</span><button data-delete>Delete</button></li>
+          <li data-name="budget-2027.xlsx"><span>📊</span><span class="name">budget-2027.xlsx</span><span class="size">640 KB</span><button data-delete>Delete</button></li>
+          <li data-name="notes.md"><span>📝</span><span class="name">notes.md</span><span class="size">12 KB</span><button data-delete>Delete</button></li>
+        </ul>
+
+        <!-- One dialog, reused for every row. The script fills in the file name before it opens.
+             closedby="any": a backdrop click closes it with an empty returnValue, so nothing is deleted.
+             aria-labelledby gives the dialog its accessible name from the heading. -->
+        <dialog id="confirm" closedby="any" aria-labelledby="confirm-title">
+          <form method="dialog">
+            <h3 id="confirm-title">Delete “<span id="confirm-name"></span>”?</h3>
+            <p class="muted">The file moves to the trash. You can restore it within 30 days.</p>
+            <div class="actions">
+              <!-- autofocus on Cancel: the safe choice gets focus, so Enter does not delete by accident -->
+              <button value="cancel" autofocus>Cancel</button>
+              <!-- returnValue becomes "delete" only when this button is clicked -->
+              <button value="delete" class="danger">Delete</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <!-- Code shown on screen. Do not edit for comments. -->
+      <script type="text/plain" class="code" data-lang="js">
+        let pendingRow;
+
+        files.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete]');
+          if (!btn) return;
+          pendingRow = btn.closest('li');
+          confirmName.textContent = pendingRow.dataset.name;
+          confirmDialog.returnValue = '';   // reset: Esc keeps the old value
+          confirmDialog.showModal();
+        });
+
+        confirmDialog.addEventListener('close', () => {
+          if (confirmDialog.returnValue === 'delete') pendingRow.remove();
+        });
+
+        /* CSS: lock page scroll while a modal is open */
+        /* body:has(dialog[open]:modal) { overflow: hidden; } */
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Replaces modal libraries: no z-index fights, because the top layer is always above the page.</li>
+      <li>Accessibility comes built in: <code>role="dialog"</code>, focus trap, focus returns to the opener, inert background.</li>
+      <li><code>form method="dialog"</code> gives you a result value with no extra state.</li>
+      <li><code>&lt;dialog&gt;</code> is Baseline in all major browsers since 2022. <code>closedby</code> is newer: check support before you rely on it.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== 1. Core concept: show() vs showModal() =====
+  const nonModal = document.getElementById('non-modal');
+  const modal = document.getElementById('modal');
+  const returnValue = document.getElementById('return-value');
+
+  // show(): opens the dialog in place. Not modal, not in the top layer, no backdrop.
+  document.getElementById('open-non-modal').addEventListener('click', () => nonModal.show());
+  // close(): closes the dialog and fires its "close" event
+  document.getElementById('close-non-modal').addEventListener('click', () => nonModal.close());
+
+  document.getElementById('open-modal').addEventListener('click', () => {
+    // Reset first: Esc and backdrop clicks do NOT change returnValue,
+    // so without this reset the value from the previous close would stay.
+    modal.returnValue = '';
+    // showModal(): top layer, inert page, focus trap, Esc to close, ::backdrop
+    modal.showModal();
+  });
+
+  // "close" fires however the dialog closes: form submit, Esc, backdrop click or close()
+  modal.addEventListener('close', () => {
+    // Demo scaffolding: show the result on screen
+    returnValue.textContent = `returnValue: "${modal.returnValue}"` +
+      (modal.returnValue ? '' : ' (closed with Esc or a backdrop click)');
+  });
+
+  // ===== 2. Real-world use case: confirm before you delete =====
+  const files = document.getElementById('files');
+  const confirmDialog = document.getElementById('confirm');
+  const confirmName = document.getElementById('confirm-name');
+  let pendingRow; // the row that waits for the user's answer
+
+  // Event delegation: one listener on the list handles the delete buttons of all rows
+  files.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-delete]');
+    if (!btn) return;                                   // the click was not on a delete button
+    pendingRow = btn.closest('li');
+    confirmName.textContent = pendingRow.dataset.name;  // put the file name into the dialog heading
+    confirmDialog.returnValue = '';                     // reset: Esc keeps the previous value
+    confirmDialog.showModal();
+  });
+
+  // Act on the answer only after the dialog has closed
+  confirmDialog.addEventListener('close', () => {
+    if (confirmDialog.returnValue === 'delete') {       // only the "Delete" button sets this value
+      pendingRow.remove();
+      // Remove the leftover whitespace text so that .files:empty matches and shows the "No files left" message
+      if (!files.children.length) files.textContent = '';
+    }
+  });
+</script>
+<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

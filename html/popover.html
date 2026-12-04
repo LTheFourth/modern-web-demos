@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Popover API · Modern Web Demos</title>
+  <!-- Shared deck styles: colors, buttons, code blocks, dialog and popover base look -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* ===== 1. Core concept ===== */
+
+    /* A popover is position: fixed in the top layer.
+       The browser default (inset: 0; margin: auto) centers it in the viewport. */
+    #auto-pop { max-width: 22rem; }
+    /* Move the manual popover to the bottom-left corner, so both popovers can be open and visible together */
+    #manual-pop { inset: auto auto 1.5rem 1.5rem; margin: 0; max-width: 20rem; }
+    [popover] p { margin: .25rem 0 .75rem; }
+
+    /* :popover-open matches a popover only while it is shown */
+    #auto-pop:popover-open { outline: 3px solid var(--accent-soft); }
+
+    /* ===== 2. Real-world use case ===== */
+
+    /* Drawer: an auto popover pinned to the right edge.
+       inset: 0 0 0 auto = top, right and bottom at 0, left free. Full height, fixed width. */
+    #drawer {
+      inset: 0 0 0 auto; margin: 0;
+      width: min(340px, 90vw); height: 100dvh; max-height: none;
+      border-radius: 0; border-width: 0 0 0 1px;
+      padding: 1.5rem;
+    }
+    /* Popovers also get a ::backdrop. Here it dims the page behind the drawer. */
+    #drawer::backdrop { background: rgb(10 12 20 / .35); }
+    #drawer h3 { margin-top: 0; }
+    #drawer label { display: flex; justify-content: space-between; padding: .7rem 0; border-bottom: 1px solid var(--border); }
+
+    /* Toasts: ONE manual popover is the container for a stack of messages.
+       It sits in the bottom-right corner, and its own box is invisible (no border, no background). */
+    #toasts {
+      inset: auto 1.25rem 1.25rem auto; margin: 0;
+      padding: 0; border: 0; background: none; box-shadow: none; overflow: visible;
+      display: none; flex-direction: column; gap: .5rem; width: min(320px, 90vw);
+    }
+    /* Use flex layout only while the container is open (closed popovers must stay display: none) */
+    #toasts:popover-open { display: flex; }
+    /* One message. The colored left border shows the type. */
+    .toast {
+      padding: .8rem 1rem; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 5px solid var(--ok);
+      box-shadow: 0 10px 30px rgb(0 0 0 / .2);
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.info  { border-left-color: var(--accent); }
+  </style>
+</head>
+<body data-demo="popover" data-base="../">
+<!--
+  DEMO: Popover API
+  The popover attribute puts any element in the top layer (above everything, no z-index needed).
+  A button with popovertarget opens and closes it. Light dismiss, Esc and focus handling are built in.
+
+  Section 1 (core concept): an "auto" popover next to a "manual" popover.
+  Section 2 (real-world use): a settings drawer (auto popover) and toast notifications (manual popover).
+
+  Try live: open the auto popover and click outside it. Open the manual popover and click outside it: it stays.
+  Then open the drawer and fire a few toasts.
+-->
+<!-- data-demo and data-base are read by shared.js (top bar, support badge, arrow-key navigation) -->
+<main>
+  <p class="eyebrow">HTML</p>
+  <h1>Popover API</h1>
+  <p class="lead">
+    Add the <code>popover</code> attribute to any element. It renders in the <strong>top layer</strong> (above everything, no z-index),
+    and a button with <code>popovertarget</code> toggles it. Light-dismiss, Esc and focus handling come for free.
+  </p>
+
+  <!-- ===== 1. Core concept: auto vs manual popovers ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: <code>auto</code> vs <code>manual</code> popovers</h2>
+    <p>
+      <code>popover</code> (auto) closes when you click outside, press Esc or open another auto popover.
+      <code>popover="manual"</code> stays open until code or a button closes it.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <div class="row">
+          <!-- popovertarget="id": this button toggles the popover with that id. No JavaScript.
+               The browser also sets aria-expanded on the button. -->
+          <button class="primary" popovertarget="auto-pop">Open auto popover</button>
+          <button popovertarget="manual-pop">Open manual popover</button>
+        </div>
+
+        <!-- popover (same as popover="auto"): light dismiss. An outside click, Esc,
+             or opening another auto popover closes it. -->
+        <div id="auto-pop" popover>
+          <strong>popover="auto"</strong>
+          <p>Click anywhere outside or press Esc to close me.</p>
+        </div>
+
+        <!-- popover="manual": no light dismiss. It stays open until a button or code closes it.
+             Several manual popovers can be open at the same time. -->
+        <div id="manual-pop" popover="manual">
+          <strong>popover="manual"</strong>
+          <p>Outside clicks do not close me. Only an explicit action does.</p>
+          <!-- popovertargetaction="hide": this button only closes (default action is "toggle", other value is "show") -->
+          <button popovertarget="manual-pop" popovertargetaction="hide">Close</button>
+        </div>
+      </div>
+      <!-- Code shown on screen. shared.js turns this text block into a code panel. Do not edit for comments. -->
+      <script type="text/plain" class="code" data-lang="html">
+        <button popovertarget="menu">Open</button>
+        <div id="menu" popover>Light-dismiss for free</div>
+
+        <button popovertarget="note">Open</button>
+        <div id="note" popover="manual">
+          <button popovertarget="note" popovertargetaction="hide">Close</button>
+        </div>
+
+        <!-- JS API: el.showPopover(), el.hidePopover(), el.togglePopover() -->
+        <!-- CSS:    [popover]:popover-open { … } -->
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: settings drawer and toast notifications ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: settings drawer and toast notifications</h2>
+    <p>
+      The drawer is an <strong>auto</strong> popover: it closes on an outside click or Esc.
+      The toast stack is a <strong>manual</strong> popover: messages stay on top of everything and close on a timer.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <div class="row">
+          <!-- Opens the drawer below. No JavaScript. -->
+          <button popovertarget="drawer">⚙️ Open settings drawer</button>
+        </div>
+        <p class="demo-label" style="margin-top:1.25rem">Trigger a toast</p>
+        <!-- data-toast holds the message type. The script reads it on click. -->
+        <div class="row">
+          <button data-toast="success">✅ Save</button>
+          <button data-toast="error">❌ Fail</button>
+          <button data-toast="info">ℹ️ Info</button>
+        </div>
+      </div>
+      <!-- Code shown on screen. Do not edit for comments. -->
+      <script type="text/plain" class="code" data-lang="js">
+        // <div id="toasts" popover="manual"></div>
+        function toast(message) {
+          const el = document.createElement('div');
+          el.className = 'toast';
+          el.textContent = message;
+          toasts.append(el);
+          if (!toasts.matches(':popover-open')) toasts.showPopover();
+
+          setTimeout(() => {
+            el.remove();
+            if (!toasts.children.length) toasts.hidePopover();
+          }, 3000);
+        }
+      </script>
+    </div>
+
+    <!-- The drawer: an auto popover, so an outside click (on the dimmed backdrop) or Esc closes it.
+         aria-label gives the drawer an accessible name. -->
+    <aside id="drawer" popover aria-label="Settings">
+      <h3>Settings</h3>
+      <label>Email notifications <input type="checkbox" checked></label>
+      <label>Weekly summary <input type="checkbox"></label>
+      <label>Compact layout <input type="checkbox"></label>
+      <p class="muted" style="margin-top:1rem">Click the dimmed area or press Esc to close.</p>
+      <!-- Explicit close button, for users who do not know about light dismiss -->
+      <button popovertarget="drawer" popovertargetaction="hide">Done</button>
+    </aside>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>The top layer ends <code>z-index: 9999</code> wars and <code>overflow: hidden</code> clipping problems.</li>
+      <li>Light-dismiss, Esc and "only one auto popover open at a time" behaviour need no code.</li>
+      <li>Pair it with <strong>CSS anchor positioning</strong> to attach popovers to their buttons, and with <strong>@starting-style</strong> to animate them.</li>
+      <li>A popover is <em>not</em> modal: the page stays interactive. For modal UI, use <code>&lt;dialog&gt;</code>.</li>
+      <li>Baseline in all major browsers since 2024. <code>popover="hint"</code> (for tooltips) is newer.</li>
+    </ul>
+  </section>
+</main>
+
+<!-- Toast container: a manual popover, so it does not close when the user clicks elsewhere,
+     and it does not close the drawer or other auto popovers when it opens.
+     aria-live="polite": screen readers announce new messages without interrupting the user. -->
+<div id="toasts" popover="manual" aria-live="polite"></div>
+
+<script>
+  // ===== 2. Real-world use case: toast notifications =====
+  // Section 1 and the drawer need no script: popovertarget does everything.
+
+  const toasts = document.getElementById('toasts');
+
+  // Demo scaffolding: fixed sample text for each toast type
+  const messages = {
+    success: 'Changes saved.',
+    error: 'Could not reach the server. Try again.',
+    info: 'A new version is available.',
+  };
+
+  function toast(type) {
+    // Build one message and add it to the stack
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = messages[type];
+    toasts.append(el);
+
+    // Open the container only if it is closed. showPopover() on an open popover throws an error.
+    if (!toasts.matches(':popover-open')) toasts.showPopover();
+
+    // Remove the message after 3 seconds. Close the container when the stack is empty.
+    setTimeout(() => {
+      el.remove();
+      if (!toasts.children.length) toasts.hidePopover();
+    }, 3000);
+  }
+
+  // Connect each "Trigger a toast" button to toast() with its data-toast type
+  document.querySelectorAll('[data-toast]').forEach((btn) =>
+    btn.addEventListener('click', () => toast(btn.dataset.toast)));
+</script>
+<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

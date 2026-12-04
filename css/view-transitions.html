@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>View Transitions · Modern Web Demos</title>
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* ===== 1. Core concept: one box, two states ===== */
+
+    /* The stage is only a container that moves the box around (demo layout). */
+    .vt-stage {
+      display: flex; height: 220px; padding: 1rem;
+      border-radius: 10px; background: var(--surface-2);
+    }
+    .vt-box {
+      /* view-transition-name gives the box its own snapshot during a transition.
+         The browser then morphs it (position, size, shape) from the old state
+         to the new state. Without a name, the box is part of the page snapshot
+         and only cross-fades. Each name must be unique on the page. */
+      view-transition-name: demo-box;
+      display: grid; place-items: center;
+      width: 90px; height: 90px; border-radius: 14px;
+      background: var(--accent); color: var(--accent-contrast); font-weight: 700;
+    }
+    /* State B: the class that the buttons toggle. The box moves to the
+       bottom-right corner and changes size, radius and color. */
+    .vt-stage.alt { justify-content: flex-end; align-items: flex-end; }
+    .vt-stage.alt .vt-box { width: 220px; height: 130px; border-radius: 60px; background: #ec4899; color: #fff; }
+
+    /* ===== 2. Real-world use case: gallery with filter + shared-element detail ===== */
+
+    /* Filter chips. aria-pressed shows the active filter to screen readers and to CSS. */
+    .chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .chips button[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+
+    /* Tile grid. Each tile gets a unique view-transition-name from JS,
+       so the remaining tiles slide to their new places after a filter. */
+    .gallery { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .tile {
+      display: grid; gap: .4rem; padding: .6rem; text-align: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    }
+    /* "display: grid" above would beat the browser's [hidden] rule,
+       so filtered-out tiles need this rule to really disappear. */
+    .tile[hidden] { display: none; }
+    .tile .thumb {
+      display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px;
+      font-size: 2.6rem; background: var(--c);   /* --c: the item color, set inline by JS */
+    }
+    .tile .label { font-weight: 600; font-size: .9rem; }
+
+    /* Detail view. It replaces the grid when you click a tile. */
+    .detail { display: grid; gap: 1rem; grid-template-columns: minmax(180px, 280px) 1fr; align-items: start; }
+    .detail[hidden] { display: none; }
+    .detail .hero {
+      /* The big image always has the name "hero". JS gives the clicked
+         thumbnail the same name just before the transition, so the browser
+         morphs the small thumbnail into this big hero (shared element). */
+      view-transition-name: hero;
+      display: grid; place-items: center; aspect-ratio: 1; border-radius: 20px;
+      font-size: 7rem; background: var(--c);
+    }
+    .detail h3 { font-size: 1.8rem; margin: .2rem 0 .5rem; }
+    .detail .tag { display: inline-block; padding: .15rem .6rem; border-radius: 999px; background: var(--surface-2); font-size: .8rem; }
+
+    /* ::view-transition-group(name) is the pseudo-element that animates one
+       named element. Style it like any animation: here the hero morph is a bit
+       slower and uses a smooth "ease-out" curve. Other names keep the default. */
+    ::view-transition-group(hero) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  </style>
+</head>
+<body data-demo="vt" data-base="../">
+<!--
+  DEMO: View Transitions
+  What it shows: document.startViewTransition() animates between two DOM states.
+  Elements with the same view-transition-name morph from the old state to the new state.
+
+  Section 1 (core concept): the same class toggle, once instant and once wrapped
+  in startViewTransition(). Only the wrapped version animates.
+  Section 2 (real-world use case): a gallery. Filtering slides the tiles to their
+  new places. Clicking a tile morphs its thumbnail into the detail hero.
+
+  Try live: click "Toggle (instant)", then "Toggle with startViewTransition()".
+  In the gallery, click the filter chips, then click a tile and then "Back".
+  The top bar, prev/next links and support badge come from ../assets/shared.js.
+-->
+<main>
+  <p class="eyebrow">CSS + JS</p>
+  <h1>View Transitions</h1>
+  <p class="lead">
+    Wrap a DOM update in <code>document.startViewTransition()</code>. The browser takes a snapshot of the old state,
+    runs your update, then animates to the new state. Elements with the same <code>view-transition-name</code>
+    morph from their old position and size to the new one.
+  </p>
+
+  <!-- ===== 1. Core concept: the same DOM change, with and without a transition ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: the same DOM change, with and without a transition</h2>
+    <p>Both buttons toggle one class. The second button wraps the change in <code>startViewTransition()</code>, so the box morphs.</p>
+    <div class="split">
+      <div class="demo">
+        <!-- Two buttons run the same update. Only the second wraps it in a view transition. -->
+        <div class="row" style="margin-bottom:1rem">
+          <button id="plain">Toggle (instant)</button>
+          <button id="animated" class="primary">Toggle with startViewTransition()</button>
+        </div>
+        <!-- The stage gets the "alt" class; the box inside has a view-transition-name, so it morphs. -->
+        <div class="vt-stage" id="stage"><div class="vt-box">Box</div></div>
+      </div>
+      <!-- Code shown on screen (shared.js turns these blocks into pre/code). -->
+      <div class="stack">
+        <script type="text/plain" class="code" data-lang="js">
+          // Instant
+          stage.classList.toggle('alt');
+
+          // Animated: same update, wrapped
+          document.startViewTransition(() => {
+            stage.classList.toggle('alt');
+          });
+        </script>
+        <script type="text/plain" class="code" data-lang="css">
+          .vt-box { view-transition-name: demo-box; }
+          /* Without a name, the change cross-fades. With a name, it morphs. */
+        </script>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: filterable gallery with a detail view ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: filterable gallery with a detail view</h2>
+    <p>
+      Filter the grid: the remaining tiles slide into their new places.
+      Click a tile: its image grows into the hero of the detail view. "Back" reverses the morph.
+    </p>
+    <div class="demo">
+      <!-- List view: filter chips and the tile grid. JS fills the grid from the items array. -->
+      <div id="list-view">
+        <div class="chips" role="group" aria-label="Filter">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="fruit" aria-pressed="false">Fruit</button>
+          <button data-filter="veg" aria-pressed="false">Vegetables</button>
+        </div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+      <!-- Detail view: hidden at the start. JS fills it and swaps it with the list view inside a transition. -->
+      <div class="detail" id="detail" hidden>
+        <div class="hero" id="hero"></div>
+        <div>
+          <button id="back">← Back</button>
+          <h3 id="d-name"></h3>
+          <span class="tag" id="d-type"></span>
+          <p class="muted" id="d-text"></p>
+        </div>
+      </div>
+    </div>
+    <!-- Code shown on screen. -->
+    <div class="split" style="margin-top:1rem">
+      <script type="text/plain" class="code" data-lang="js">
+        // Filter: each tile has a unique name, so it moves to its new spot
+        // tile.style.viewTransitionName = `tile-${item.id}`;
+        document.startViewTransition(() => applyFilter(type));
+
+        // Detail: give the clicked thumbnail the same name as the hero
+        thumb.style.viewTransitionName = 'hero';
+        document.startViewTransition(() => {
+          thumb.style.viewTransitionName = '';
+          showDetail(item);              // .hero has view-transition-name: hero
+        });
+      </script>
+      <script type="text/plain" class="code" data-lang="css">
+        /* Style the animation like any other CSS */
+        ::view-transition-group(hero) {
+          animation-duration: .45s;
+        }
+
+        /* Multi-page apps: animate between pages, no JS */
+        @view-transition { navigation: auto; }
+      </script>
+    </div>
+  </section>
+
+  <!-- Speaker notes: key points and browser support. -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>App-like transitions without manual FLIP measurements or an animation library.</li>
+      <li>Works with any framework: you only wrap the state update.</li>
+      <li>Cross-document transitions (<code>@view-transition { navigation: auto; }</code>) bring the same effect to classic multi-page sites.</li>
+      <li>Easy fallback: if <code>startViewTransition</code> does not exist, call the update directly (see the code of this page).</li>
+      <li>Same-document transitions work in all major browsers since late 2025. Cross-document support is not complete yet: check before you rely on it.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // Helper with a fallback for browsers without the API.
+  // With support: the browser snapshots the old state, runs update(), then animates.
+  // Without support: update() runs directly, so the page still works, only without animation.
+  // It returns the ViewTransition object (or null), so callers can wait for .finished.
+  function withTransition(update) {
+    if (!document.startViewTransition) { update(); return null; }
+    return document.startViewTransition(update);
+  }
+
+  // ===== 1. Core concept =====
+  const stage = document.getElementById('stage');
+  // Instant: change the class directly. The box jumps to the new state.
+  document.getElementById('plain').addEventListener('click', () => stage.classList.toggle('alt'));
+  // Animated: the same change, wrapped in a view transition. The box morphs.
+  document.getElementById('animated').addEventListener('click', () =>
+    withTransition(() => stage.classList.toggle('alt')));
+
+  // ===== 2. Real-world use case =====
+  // Demo data only: in a real app this comes from your API or CMS.
+  // "c" is the background color of the thumbnail and the hero.
+  const items = [
+    { id: 'apple',    emoji: '🍎', name: 'Apple',    type: 'fruit', c: '#fecaca', text: 'Crisp and sweet. Over 7,500 varieties are grown around the world.' },
+    { id: 'carrot',   emoji: '🥕', name: 'Carrot',   type: 'veg',   c: '#fed7aa', text: 'A root vegetable, rich in beta-carotene.' },
+    { id: 'banana',   emoji: '🍌', name: 'Banana',   type: 'fruit', c: '#fef08a', text: 'Botanically, a banana is a berry.' },
+    { id: 'broccoli', emoji: '🥦', name: 'Broccoli', type: 'veg',   c: '#bbf7d0', text: 'A member of the cabbage family. You eat its flower head.' },
+    { id: 'grapes',   emoji: '🍇', name: 'Grapes',   type: 'fruit', c: '#e9d5ff', text: 'Grapes grow in clusters of 15 to 300.' },
+    { id: 'corn',     emoji: '🌽', name: 'Corn',     type: 'veg',   c: '#fde68a', text: 'An ear of corn usually has an even number of rows.' },
+    { id: 'lemon',    emoji: '🍋', name: 'Lemon',    type: 'fruit', c: '#fef9c3', text: 'Sour, and a good source of vitamin C.' },
+    { id: 'eggplant', emoji: '🍆', name: 'Eggplant', type: 'veg',   c: '#ddd6fe', text: 'Botanically a fruit, but cooked as a vegetable.' },
+  ];
+
+  const gallery = document.getElementById('gallery');
+  const listView = document.getElementById('list-view');
+  const detail = document.getElementById('detail');
+  const hero = document.getElementById('hero');
+  let openThumb = null;   // the thumbnail of the open item; "Back" morphs the hero into it again
+
+  // Build one tile per item.
+  for (const item of items) {
+    const tile = document.createElement('button');
+    tile.className = 'tile';
+    tile.dataset.type = item.type;          // used by the filter
+    // A unique view-transition-name per tile: when the filter hides some tiles,
+    // the browser animates every remaining tile from its old to its new position.
+    tile.style.viewTransitionName = `tile-${item.id}`;
+    tile.innerHTML = `<span class="thumb" style="--c:${item.c}">${item.emoji}</span><span class="label">${item.name}</span>`;
+    tile.addEventListener('click', () => openDetail(item, tile.querySelector('.thumb')));
+    gallery.append(tile);
+  }
+
+  // Filter chips: the DOM change (aria-pressed + hidden tiles) runs inside a view transition.
+  document.querySelectorAll('[data-filter]').forEach((chip) => chip.addEventListener('click', () => {
+    const type = chip.dataset.filter;
+    withTransition(() => {
+      document.querySelectorAll('[data-filter]').forEach((c) => c.setAttribute('aria-pressed', c === chip));
+      gallery.querySelectorAll('.tile').forEach((t) => { t.hidden = type !== 'all' && t.dataset.type !== type; });
+    });
+  }));
+
+  // List -> detail: shared-element morph from the thumbnail to the hero.
+  function openDetail(item, thumb) {
+    openThumb = thumb;
+    // 1. Before the transition: the thumbnail is "hero" in the OLD snapshot.
+    thumb.style.viewTransitionName = 'hero';
+    withTransition(() => {
+      // 2. Inside the update: remove the name from the thumbnail, because a name
+      //    must be unique. The .hero element (CSS) now owns "hero" in the NEW state.
+      thumb.style.viewTransitionName = '';
+      hero.textContent = item.emoji;
+      hero.style.setProperty('--c', item.c);
+      document.getElementById('d-name').textContent = item.name;
+      document.getElementById('d-type').textContent = item.type === 'fruit' ? 'Fruit' : 'Vegetable';
+      document.getElementById('d-text').textContent = item.text;
+      // Swap the views. Old "hero" = thumbnail, new "hero" = big image, so it morphs.
+      listView.hidden = true;
+      detail.hidden = false;
+    });
+  }
+
+  // Detail -> list: the same morph in reverse.
+  document.getElementById('back').addEventListener('click', () => {
+    const thumb = openThumb;
+    const t = withTransition(() => {
+      // The hero is hidden in the new state, and the thumbnail takes the name "hero",
+      // so the big image shrinks back into the thumbnail.
+      detail.hidden = true;
+      listView.hidden = false;
+      thumb.style.viewTransitionName = 'hero';
+    });
+    // transition.finished resolves when the animation ends. Only then remove the
+    // temporary name, so the next open or filter starts from a clean state.
+    const clear = () => { thumb.style.viewTransitionName = ''; };
+    t ? t.finished.then(clear) : clear();
+  });
+</script>
+<!-- Shared helpers: top bar, support badge, code blocks, arrow-key navigation. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

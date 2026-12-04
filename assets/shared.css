@@ -1,0 +1,179 @@
+/* Shared presentation styles for every demo page.
+   The theme itself uses light-dark(), so the whole deck follows the OS theme
+   (or the choice made on the light-dark() demo page). */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  color-scheme: light dark;
+
+  --bg:        light-dark(#f6f7fb, #0f1117);
+  --surface:   light-dark(#ffffff, #181b24);
+  --surface-2: light-dark(#eef0f6, #232735);
+  --text:      light-dark(#1b1d25, #e8eaf2);
+  --muted:     light-dark(#5b6070, #a0a6b9);
+  --border:    light-dark(#dcdfea, #30364a);
+  --accent:    light-dark(#4f46e5, #8f8aff);
+  --accent-soft: light-dark(#e8e7ff, #2b2a52);
+  --accent-contrast: light-dark(#ffffff, #10121a);
+  --ok:        light-dark(#15803d, #4ade80);
+  --warn:      light-dark(#b45309, #fbbf24);
+  --danger:    light-dark(#c02626, #f87171);
+  --danger-contrast: light-dark(#ffffff, #1d0b0b);
+  --code-bg:   light-dark(#f2f3f8, #0b0d13);
+
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+
+/* Theme override set by shared.js (chosen on the light-dark() page). */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.55 var(--font);
+}
+body { margin: 0; }
+
+/* ---------- Top bar (injected by shared.js) ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  padding: .6rem 1.25rem;
+  font-size: .88rem;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .crumb { color: var(--muted); }
+.topbar .spacer { flex: 1; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .2rem .65rem; border-radius: 999px;
+  font-size: .8rem; border: 1px solid var(--border); background: var(--surface);
+}
+.badge::before {
+  content: ""; width: .55rem; height: .55rem; border-radius: 50%;
+  background: var(--muted);
+}
+.badge.ok::before { background: var(--ok); }
+.badge.no::before { background: var(--danger); }
+
+/* ---------- Page layout ---------- */
+main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+
+.eyebrow {
+  margin: 0; color: var(--accent); font-weight: 650;
+  text-transform: uppercase; letter-spacing: .08em; font-size: .8rem;
+}
+h1 { font-size: 2.5rem; line-height: 1.15; margin: .2rem 0 .5rem; letter-spacing: -.02em; }
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 72ch; margin: 0 0 2rem; }
+
+section.block { margin-block: 3rem; }
+section.block > h2 {
+  display: flex; align-items: center; gap: .6rem;
+  font-size: 1.45rem; margin: 0 0 .4rem;
+}
+section.block > p { color: var(--muted); margin: 0 0 1rem; max-width: 78ch; }
+
+.step {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: var(--accent); color: var(--accent-contrast); font-size: .95rem;
+}
+
+.split {
+  display: grid; gap: 1rem; align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+.stack { display: grid; gap: 1rem; }
+
+.demo {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.demo h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.demo-label {
+  margin: 0 0 .75rem; font-size: .75rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+}
+
+pre.code {
+  margin: 0; overflow: auto;
+  padding: 1rem 1.1rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: 14px/1.55 var(--mono);
+  tab-size: 2;
+  white-space: pre-wrap;   /* wrap long lines so nothing is hidden on a projector */
+}
+pre.code[data-lang]::before {
+  content: attr(data-lang); display: block; margin-bottom: .5rem;
+  font: 600 .7rem/1 var(--font); text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted);
+}
+code:not(pre code) {
+  font-family: var(--mono); font-size: .88em;
+  background: var(--surface-2); padding: .1em .35em; border-radius: 5px;
+}
+
+.notes {
+  margin-top: 3rem; padding: 1.2rem 1.5rem;
+  background: var(--surface-2); border-radius: var(--radius);
+}
+.notes h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+.notes ul { margin: 0; padding-left: 1.2rem; }
+.notes li + li { margin-top: .35rem; }
+
+table.ref { border-collapse: collapse; width: 100%; font-size: .92rem; }
+table.ref th, table.ref td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.ref th { color: var(--muted); font-weight: 600; }
+
+/* ---------- Controls ---------- */
+button, .btn {
+  font: inherit; font-size: .95rem;
+  padding: .5rem .95rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+button.danger  { background: var(--danger); border-color: var(--danger); color: var(--danger-contrast); }
+button.ghost   { background: transparent; }
+
+input[type="text"], input[type="email"], input[type="password"], input:not([type]) {
+  font: inherit; padding: .5rem .7rem; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  width: 100%;
+}
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--accent); }
+
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.muted { color: var(--muted); }
+output { display: block; margin-top: .75rem; font-size: .9rem; color: var(--muted); }
+
+/* Base look for top-layer elements used across demos */
+dialog, [popover] {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: 0 20px 50px rgb(0 0 0 / .25);
+}
+dialog { max-width: min(30rem, 92vw); }
+dialog::backdrop { background: rgb(10 12 20 / .5); }

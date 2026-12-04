@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>light-dark() · Modern Web Demos</title>
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* ===== 1. Core concept: the same CSS, two color-schemes ===== */
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .panel {
+      padding: 1rem; border-radius: 12px;
+      /* light-dark(A, B): the browser uses A when the element's used
+         color-scheme is light, and B when it is dark. Both panels share
+         these rules; only the inline color-scheme on each panel differs. */
+      background: light-dark(#ffffff, #1e1f2b);
+      color:      light-dark(#1e1f2b, #f1f1f6);
+      border: 1px solid light-dark(#d9dbe5, #3a3d50);
+    }
+    .panel h3 { margin: 0 0 .6rem; font-size: .95rem; }
+    .panel .swatch {
+      display: inline-block; padding: .2rem .6rem; border-radius: 6px; font-size: .85rem; font-weight: 600;
+      /* The same pattern for a badge: light blue on light, dark blue on dark. */
+      background: light-dark(#dbeafe, #1e3a8a);
+      color:      light-dark(#1e3a8a, #dbeafe);
+    }
+    /* Native inputs need no styling here: color-scheme alone makes the browser
+       draw them in light or dark style. */
+    .panel .controls { display: grid; gap: .5rem; margin-top: .8rem; }
+
+    /* ===== 2. Real-world use case: theme switcher ===== */
+    /* Segmented control built from 3 real radio buttons (keyboard and screen-reader friendly). */
+    .switcher { display: inline-flex; padding: .25rem; border-radius: 999px; background: var(--surface-2); gap: .25rem; }
+    .switcher label {
+      padding: .4rem .9rem; border-radius: 999px; cursor: pointer; font-size: .92rem;
+    }
+    /* Hide the radio circle visually, but keep it focusable and usable. */
+    .switcher input { position: absolute; opacity: 0; pointer-events: none; }
+    /* :has() highlights the label of the checked radio, and shows focus for keyboard users. */
+    .switcher label:has(input:checked) { background: var(--accent); color: var(--accent-contrast); }
+    .switcher label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Sample dashboard widget. It uses only the shared tokens (--surface, --border,
+       --ok, --danger ...). Those tokens are defined with light-dark() in shared.css,
+       so the widget switches theme with no extra CSS. */
+    .widget {
+      margin-top: 1.25rem; padding: 1.2rem; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: .8rem; }
+    .stat { padding: .8rem; border-radius: 10px; background: var(--surface-2); }
+    .stat b { display: block; font-size: 1.5rem; }
+    .stat .up   { color: var(--ok); font-size: .85rem; }
+    .stat .down { color: var(--danger); font-size: .85rem; }
+    #scheme-now { font-family: var(--mono); }
+  </style>
+</head>
+<body data-demo="lightdark" data-base="../">
+<!--
+  DEMO: light-dark()
+  What it shows: light-dark(lightColor, darkColor) picks a color from the element's
+  color-scheme. With color-scheme "light dark" on the root, the page follows the OS theme,
+  including native scrollbars and form controls.
+
+  Section 1 (core concept): two panels with exactly the same CSS. One panel sets
+  color-scheme light, the other dark, so the same rules give different colors.
+  Section 2 (real-world use case): a System / Light / Dark switcher. It changes only
+  color-scheme on the root element (through a data-theme attribute), and the whole site follows.
+
+  Try live: compare the two panels, then click Light, Dark and System in the switcher.
+  The choice is saved in localStorage, and shared.js applies it on every demo page.
+-->
+<main>
+  <p class="eyebrow">CSS</p>
+  <h1><code>light-dark()</code></h1>
+  <p class="lead">
+    Write both colors in one place: <code>color: light-dark(black, white)</code>.
+    The browser picks the first color in a light <code>color-scheme</code> and the second in a dark one.
+    Set <code>color-scheme: light dark</code> on the root and the page follows the OS theme, including native scrollbars and form controls.
+  </p>
+
+  <!-- ===== 1. Core concept: one stylesheet, two color schemes ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: one stylesheet, two color schemes</h2>
+    <p>Both panels use exactly the same CSS. Only <code>color-scheme</code> differs. The native checkbox, the range input and the text field adapt too.</p>
+    <div class="split">
+      <div class="demo">
+        <div class="pair">
+          <!-- Panel forced to the light scheme: light-dark() returns its FIRST color here. -->
+          <div class="panel" style="color-scheme: light">
+            <h3>color-scheme: light</h3>
+            <span class="swatch">Badge</span>
+            <!-- Native controls: the browser draws them in light style. -->
+            <div class="controls">
+              <input type="text" placeholder="Native input">
+              <label><input type="checkbox" checked> Checkbox</label>
+              <input type="range">
+            </div>
+          </div>
+          <!-- Panel forced to the dark scheme: light-dark() returns its SECOND color here. -->
+          <div class="panel" style="color-scheme: dark">
+            <h3>color-scheme: dark</h3>
+            <span class="swatch">Badge</span>
+            <!-- The same native controls, drawn in dark style. -->
+            <div class="controls">
+              <input type="text" placeholder="Native input">
+              <label><input type="checkbox" checked> Checkbox</label>
+              <input type="range">
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Code shown on screen (shared.js turns this block into pre/code). -->
+      <script type="text/plain" class="code" data-lang="css">
+        :root {
+          color-scheme: light dark;   /* follow the OS setting */
+        }
+
+        .panel {
+          background: light-dark(#ffffff, #1e1f2b);
+          color:      light-dark(#1e1f2b, #f1f1f6);
+        }
+
+        /* Before: every color written twice */
+        /* @media (prefers-color-scheme: dark) { .panel { … } } */
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: a System / Light / Dark theme switcher ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: a System / Light / Dark theme switcher</h2>
+    <p>
+      The design tokens of this whole demo site use <code>light-dark()</code>.
+      To switch the theme, change <strong>one property</strong>: <code>color-scheme</code> on <code>:root</code>.
+      Try it: the top bar, the code blocks and every other demo page follow your choice.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <!-- The switcher: 3 radio buttons in one group. The script below reacts to "change". -->
+        <div class="switcher" role="radiogroup" aria-label="Theme">
+          <label><input type="radio" name="theme" value="system"> 💻 System</label>
+          <label><input type="radio" name="theme" value="light"> ☀️ Light</label>
+          <label><input type="radio" name="theme" value="dark"> 🌙 Dark</label>
+        </div>
+
+        <!-- Sample dashboard (demo content). It uses only shared tokens, so it follows the theme.
+             The scheme-now span shows which scheme is active now; the script fills it. -->
+        <div class="widget">
+          <strong>Dashboard</strong>
+          <span class="muted"> · active color-scheme: <span id="scheme-now"></span></span>
+          <div class="stats">
+            <div class="stat">Visitors<b>12.4k</b><span class="up">▲ 8%</span></div>
+            <div class="stat">Sign-ups<b>842</b><span class="up">▲ 3%</span></div>
+            <div class="stat">Churn<b>1.9%</b><span class="down">▲ 0.2%</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- Code shown on screen. -->
+      <div class="stack">
+        <script type="text/plain" class="code" data-lang="css">
+          :root {
+            color-scheme: light dark;
+            --surface: light-dark(#ffffff, #181b24);
+            --text:    light-dark(#1b1d25, #e8eaf2);
+            --accent:  light-dark(#4f46e5, #8f8aff);
+          }
+
+          :root[data-theme="light"] { color-scheme: light; }
+          :root[data-theme="dark"]  { color-scheme: dark; }
+        </script>
+        <script type="text/plain" class="code" data-lang="js">
+          // The only JS: remember the choice
+          document.documentElement.dataset.theme = choice;  // "light" | "dark" | "system"
+          localStorage.setItem('demo-theme', choice);
+        </script>
+      </div>
+    </div>
+  </section>
+
+  <!-- Speaker notes: key points and browser support. -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Light and dark values sit side by side, so they are easy to keep in sync. No duplicated <code>@media</code> blocks.</li>
+      <li>A manual theme switch is one property change, because <code>light-dark()</code> follows <code>color-scheme</code>, not only the OS setting.</li>
+      <li>You can scope it: any element can set its own <code>color-scheme</code>, for example a dark code panel on a light page.</li>
+      <li><code>light-dark()</code> accepts only colors. For images, use <code>prefers-color-scheme</code> or a different technique.</li>
+      <li>Baseline in all major browsers since 2024.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== 2. Real-world use case: theme switcher =====
+  // How it works: shared.css defines all tokens with light-dark() and has
+  //   :root[data-theme="light"] { color-scheme: light; }
+  //   :root[data-theme="dark"]  { color-scheme: dark; }
+  // With no data-theme, :root keeps "color-scheme: light dark", so the OS decides.
+  // This script only sets or removes data-theme and remembers the choice.
+  const root = document.documentElement;
+  const radios = document.querySelectorAll('input[name="theme"]');
+  const schemeNow = document.getElementById('scheme-now');
+
+  // Restore the saved choice ("system" when nothing is saved).
+  // The key "demo-theme" is the same one that shared.js reads on every page.
+  const current = localStorage.getItem('demo-theme') || 'system';
+  radios.forEach((r) => { r.checked = r.value === current; });
+  // Apply it now: this script runs before shared.js, and showScheme() below
+  // must read the correct scheme on the first paint of the label.
+  if (current !== 'system') root.dataset.theme = current;
+
+  // Demo helper: show which scheme is active in the dashboard label.
+  // The computed color-scheme is "dark" when forced, or "light dark" in System mode.
+  // In System mode, the OS preference (prefers-color-scheme) decides.
+  const showScheme = () => {
+    const dark = getComputedStyle(root).colorScheme === 'dark' ||
+      (getComputedStyle(root).colorScheme.includes('light dark') && matchMedia('(prefers-color-scheme: dark)').matches);
+    schemeNow.textContent = dark ? 'dark' : 'light';
+  };
+
+  // On change: System removes data-theme (back to the OS setting);
+  // Light / Dark set data-theme, which forces color-scheme on :root.
+  // Every light-dark() value on the page updates at once, with no other code.
+  radios.forEach((r) => r.addEventListener('change', () => {
+    if (r.value === 'system') delete root.dataset.theme;
+    else root.dataset.theme = r.value;
+    localStorage.setItem('demo-theme', r.value);   // persist across reloads and across demo pages
+    showScheme();
+  }));
+
+  // In System mode the OS theme can change while the page is open: update the label.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', showScheme);
+  showScheme();
+</script>
+<!-- Shared helpers: top bar, support badge, code blocks, arrow-key navigation, stored theme. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

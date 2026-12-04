@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS Anchor Positioning · Modern Web Demos</title>
+  <!-- Shared deck styles: design tokens (colors), layout helpers, buttons, code blocks. -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* =====================================================================
+       1. CORE CONCEPT: a draggable anchor and a label tethered to it
+       ===================================================================== */
+
+    /* The playground is position: relative, so it is the containing block of
+       the absolutely positioned label. The fallback logic checks overflow
+       against this box: the label flips when it would leave the playground. */
+    .playground {
+      position: relative; height: 320px; overflow: hidden;
+      border: 2px dashed var(--border); border-radius: 12px;
+      background: radial-gradient(circle, var(--border) 1px, transparent 1px) 0 0 / 20px 20px;   /* dot grid */
+    }
+    .drag-anchor {
+      /* left / top start at the center. The drag script changes them. */
+      position: absolute; left: calc(50% - 50px); top: calc(50% - 20px);
+      /* Registers this element as an anchor called "--drag".
+         Anchor names are dashed idents, like custom properties. */
+      anchor-name: --drag;
+      /* touch-action: none lets pointer events drive the drag on touch screens. */
+      cursor: grab; touch-action: none; user-select: none;
+    }
+    .drag-anchor:active { cursor: grabbing; }
+    .tether {
+      /* Anchor positioning works on absolutely or fixed positioned elements. */
+      position: absolute;
+      /* Which anchor this element is tethered to. */
+      position-anchor: --drag;
+      /* Imagine a 3x3 grid around the anchor. "top" = the cell above the
+         anchor, centered on it horizontally. */
+      position-area: top;
+      /* If the label overflows its containing block in that spot, the browser
+         tries the mirror position on the block (vertical) axis: below the anchor. */
+      position-try-fallbacks: flip-block;
+      margin: 8px;   /* gap between the anchor and the label (flips with it) */
+      padding: .45rem .75rem; border-radius: 8px; white-space: nowrap;
+      background: var(--accent); color: var(--accent-contrast); font-weight: 600; font-size: .9rem;
+    }
+
+    /* =====================================================================
+       2. REAL-WORLD USE CASE: app header with anchored menus and tooltips
+       ===================================================================== */
+
+    .app-header {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .6rem .8rem; border-radius: 10px;
+      background: var(--surface-2);
+    }
+    .app-header .logo { font-weight: 800; margin-right: auto; }   /* pushes the buttons to the right */
+
+    /* ----- Tooltips on icon buttons -----
+       Each button sets its own anchor-name inline (--t1, --t2) and its tooltip
+       sets the matching position-anchor inline. Names must be unique per pair.
+       (anchor-scope is a newer way to reuse one name in repeated components.) */
+    .icon-btn { width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.1rem; }
+    .tip {
+      position: absolute;
+      position-area: bottom;               /* below the button, centered */
+      position-try-fallbacks: flip-block;  /* above it if there is no room below */
+      margin-top: 6px;
+      padding: .3rem .55rem; border-radius: 6px; white-space: nowrap;
+      background: var(--text); color: var(--bg); font-size: .8rem;
+      /* Hidden until hover / keyboard focus. pointer-events: none so the tip
+         never blocks the mouse. */
+      opacity: 0; pointer-events: none; transition: opacity .15s;
+    }
+    /* The tooltip is the next sibling of its button, so "+" can reach it. */
+    .icon-btn:is(:hover, :focus-visible) + .tip { opacity: 1; }
+
+    /* ----- Account menu (popover anchored to the avatar) ----- */
+    .avatar {
+      width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%;
+      background: linear-gradient(135deg, #818cf8, #f472b6); color: #fff; font-weight: 700; border: 0;
+      anchor-name: --avatar;   /* the account menu attaches here */
+    }
+
+    .menu[popover] {
+      /* The browser's default popover style is "inset: 0; margin: auto"
+         (centered in the viewport). Reset both, so position-area decides the spot. */
+      inset: auto; margin: 6px 0 0; padding: .35rem;
+      min-width: 210px;
+      /* Below the button. "span-left" lets the menu extend from the anchor's
+         center column into the left column, so the menu's right edge lines up
+         with the button's right edge and does not leave the screen. */
+      position-area: bottom span-left;
+      /* Popovers are position: fixed, so the viewport is the containing block.
+         Near the bottom of the window, the menu flips and opens upward. */
+      position-try-fallbacks: flip-block;
+    }
+    #avatar-menu { position-anchor: --avatar; }
+    /* The "More" menu: same pattern, other anchor. It sits left of the avatar,
+       so it extends to the right instead (span-right). */
+    #more-menu { position-anchor: --more; }
+    #more-btn { anchor-name: --more; }
+    #more-menu { position-area: bottom span-right; }
+
+    /* Menu content styling (no anchor positioning involved). */
+    .menu button {
+      display: block; width: 100%; text-align: left;
+      border: 0; background: none; padding: .5rem .7rem; border-radius: 6px;
+    }
+    .menu button:hover { background: var(--surface-2); }
+    .menu hr { border: 0; border-top: 1px solid var(--border); margin: .3rem 0; }
+    .menu .who { padding: .5rem .7rem; font-size: .85rem; color: var(--muted); }
+  </style>
+</head>
+<body data-demo="anchor" data-base="../">
+<!--
+  DEMO: CSS Anchor Positioning
+  Shows how to tether one element to another in pure CSS, with automatic flipping when there is no room.
+
+  Section 1 (core concept): drag the "Drag me" button around the dashed playground.
+    The label stays above it. Drag it to the top edge: the label flips below.
+    The script only moves the button. The label placement is pure CSS.
+
+  Section 2 (real-world use case): an app header.
+    Hover or focus the search and bell icons to see anchored tooltips.
+    Click the "more" button or the avatar to open menus. They are popovers placed with anchor positioning.
+    Scroll so the header sits at the bottom of the window and open a menu: it opens upward.
+
+  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+-->
+<main>
+  <p class="eyebrow">CSS</p>
+  <h1>CSS Anchor Positioning</h1>
+  <p class="lead">
+    Tether one element to another in pure CSS. Give the target an <code>anchor-name</code>,
+    point the floating element at it with <code>position-anchor</code>, and choose a side with <code>position-area</code>.
+    When there is no room, <code>position-try-fallbacks</code> flips it, like Popper.js or Floating UI do.
+  </p>
+
+  <!-- ===== 1. Core concept: drag the button ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: drag the button</h2>
+    <p>The label follows the button. Drag it to the top edge: the label flips below the button, because there is no room above.</p>
+    <div class="split">
+      <div class="demo">
+        <!-- The playground is the containing block for both the anchor and the label. -->
+        <div class="playground" id="playground">
+          <!-- The anchor. It must come BEFORE the label in the HTML, because both are
+               absolutely positioned in the same containing block. -->
+          <button class="drag-anchor primary" id="drag-anchor">✥ Drag me</button>
+          <!-- The tethered label. All of its placement comes from the .tether CSS rule. -->
+          <div class="tether">I'm anchored to the button</div>
+        </div>
+      </div>
+      <!-- On-screen code sample. shared.js turns this block into a pre element. -->
+      <script type="text/plain" class="code" data-lang="css">
+        .anchor {
+          anchor-name: --drag;
+        }
+
+        .tether {
+          position: absolute;
+          position-anchor: --drag;
+          position-area: top;                 /* above the anchor */
+          position-try-fallbacks: flip-block; /* else below it   */
+        }
+
+        /* Fine-grained alternative with anchor(): */
+        /* top: anchor(bottom); left: anchor(center); */
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: account menu and toolbar tooltips ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: account menu and toolbar tooltips</h2>
+    <p>
+      The menus are <strong>popovers</strong> (top layer, light-dismiss) placed with <strong>anchor positioning</strong>.
+      The avatar menu aligns to the right edge, so it never leaves the screen.
+      Scroll until the header sits at the bottom of the window, then open a menu: it opens upward.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <div class="app-header">
+          <span class="logo">◆ Acme</span>
+
+          <!-- Tooltip pair 1. The button sets an anchor name in its inline style,
+               and the tooltip right after it points to the same name.
+               aria-describedby links the tooltip text to the button for screen readers. -->
+          <button class="icon-btn" style="anchor-name: --t1" aria-describedby="t1">🔍</button>
+          <span class="tip" id="t1" role="tooltip" style="position-anchor: --t1">Search (Ctrl + K)</span>
+
+          <!-- Tooltip pair 2. Same pattern with its own unique anchor name. -->
+          <button class="icon-btn" style="anchor-name: --t2" aria-describedby="t2">🔔</button>
+          <span class="tip" id="t2" role="tooltip" style="position-anchor: --t2">Notifications</span>
+
+          <!-- Menu buttons. popovertarget opens the popover with that id (no JavaScript).
+               Their anchor names are set in the CSS (#more-btn and .avatar). -->
+          <button class="icon-btn" id="more-btn" popovertarget="more-menu" aria-label="More">⋯</button>
+          <button class="avatar" popovertarget="avatar-menu" aria-label="Account menu">AB</button>
+        </div>
+
+        <!-- The menus are popovers: they render in the top layer, close on an outside click or Esc,
+             and only one auto popover is open at a time. Anchor positioning places them. -->
+        <div id="more-menu" class="menu" popover>
+          <button>📥 Import</button>
+          <button>📤 Export</button>
+          <button>🖨️ Print</button>
+        </div>
+        <div id="avatar-menu" class="menu" popover>
+          <div class="who">Signed in as <strong>you@example.com</strong></div>
+          <hr>
+          <button>👤 Profile</button>
+          <button>⚙️ Settings</button>
+          <hr>
+          <button>↪ Sign out</button>
+        </div>
+      </div>
+      <!-- On-screen code sample for section 2. -->
+      <script type="text/plain" class="code" data-lang="html">
+        <button class="avatar" popovertarget="avatar-menu">AB</button>
+        <div id="avatar-menu" class="menu" popover>…</div>
+
+        <style>
+          .avatar { anchor-name: --avatar; }
+
+          #avatar-menu {
+            position-anchor: --avatar;
+            inset: auto;
+            margin: 6px 0 0;
+            position-area: bottom span-left;
+            position-try-fallbacks: flip-block;
+          }
+        </style>
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Replaces JavaScript positioning libraries (Popper, Floating UI) for most tooltips, menus and selects.</li>
+      <li>No scroll or resize listeners: the browser keeps the element attached while you scroll.</li>
+      <li>Fallbacks are declarative: <code>flip-block</code>, <code>flip-inline</code>, or your own <code>@position-try</code> rules.</li>
+      <li>Works very well with the Popover API: popovers bring the top layer, anchors bring the placement.</li>
+      <li>Supported in Chromium (125+) and Safari (26+). Firefox support arrived later. Check the badge before you present. Without support, popovers fall back to the center of the screen.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== Demo scaffolding: drag support for section 1 =====
+  // This script only moves the anchor button. The label follows it because of
+  // the CSS (anchor-name / position-anchor / position-area). No positioning math here.
+  const playground = document.getElementById('playground');
+  const anchor = document.getElementById('drag-anchor');
+
+  anchor.addEventListener('pointerdown', (e) => {
+    // Pointer capture: keep receiving pointermove events even if the pointer
+    // moves faster than the button and leaves it.
+    anchor.setPointerCapture(e.pointerId);
+    const box = playground.getBoundingClientRect();
+    const start = anchor.getBoundingClientRect();
+    // Offset between the pointer and the button's top-left corner,
+    // so the button does not jump under the pointer.
+    const dx = e.clientX - start.left;
+    const dy = e.clientY - start.top;
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    const move = (ev) => {
+      // Convert viewport coordinates to coordinates inside the playground's
+      // padding box (clientLeft / clientTop = the border width).
+      const x = ev.clientX - box.left - playground.clientLeft - dx;
+      const y = ev.clientY - box.top - playground.clientTop - dy;
+      // Keep the button fully inside the playground.
+      anchor.style.left = clamp(x, 0, playground.clientWidth - start.width) + 'px';
+      anchor.style.top = clamp(y, 0, playground.clientHeight - start.height) + 'px';
+    };
+    const stop = () => {
+      anchor.removeEventListener('pointermove', move);
+      anchor.removeEventListener('pointerup', stop);
+    };
+    anchor.addEventListener('pointermove', move);
+    anchor.addEventListener('pointerup', stop);
+  });
+</script>
+<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

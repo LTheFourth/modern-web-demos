@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@starting-style · Modern Web Demos</title>
+  <!-- Shared deck styles: design tokens (colors), layout helpers, buttons, code blocks. -->
+  <link rel="stylesheet" href="../assets/shared.css">
+  <style>
+    /* =====================================================================
+       1. CORE CONCEPT: the same transition, with and without @starting-style
+       ===================================================================== */
+
+    /* Layout of the two comparison lanes (no feature involved). */
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .lane { min-height: 170px; padding: .8rem; border-radius: 10px; background: var(--surface-2); }
+    .lane h3 { font-size: .85rem; margin: 0 0 .7rem; }
+
+    /* Both boxes share this rule. Hidden state = display: none + transparent + 20px lower. */
+    .box {
+      display: none;
+      padding: 1rem; border-radius: 10px;
+      background: var(--accent); color: var(--accent-contrast); font-weight: 600; text-align: center;
+      opacity: 0; translate: 0 20px;
+      /* "display .5s allow-discrete" (transition-behavior: allow-discrete) lets the
+         discrete display property take part in the transition. On EXIT the browser
+         keeps display: block until the 0.5s fade ends, then applies none.
+         Without it, the box would disappear at once and no fade-out would be seen. */
+      transition: opacity .5s, translate .5s, display .5s allow-discrete;
+    }
+    /* Visible state, toggled by the script. */
+    .box.show { display: block; opacity: 1; translate: 0 0; }
+
+    /* The problem: when an element goes from display: none to block, it has NO
+       previous computed style, so a transition has no value to start from and the
+       box just appears (left box).
+       @starting-style gives that "before first style" value. It applies only on
+       the first style update after the element is rendered. Only the right box
+       (.with) gets it, so only the right box fades in. */
+    @starting-style {
+      .box.with.show { opacity: 0; translate: 0 20px; }
+    }
+
+    /* =====================================================================
+       2a. REAL-WORLD USE CASE: animated dialog and popover (top layer)
+       ===================================================================== */
+
+    /* .fancy is used by both the <dialog> and the popover <div>.
+       Closed state: transparent and slightly smaller. */
+    .fancy {
+      opacity: 0; scale: .92;
+      transition: opacity .3s, scale .3s,
+                  /* overlay: controls whether the element is in the top layer.
+                     With allow-discrete, a closing dialog/popover stays in the
+                     top layer (above the page) until its exit animation ends. */
+                  overlay .3s allow-discrete,
+                  /* display: keeps it rendered while it fades out (see section 1). */
+                  display .3s allow-discrete;
+    }
+    /* Open state: [open] for the dialog, :popover-open for the popover. */
+    .fancy:is([open], :popover-open) { opacity: 1; scale: 1; }
+    /* Entry "from" values. Without this block the open would be instant;
+       only the close would animate. */
+    @starting-style {
+      .fancy:is([open], :popover-open) { opacity: 0; scale: .92; }
+    }
+
+    /* The ::backdrop behind a modal dialog needs the same three pieces:
+       a transition (with overlay and display), an open state and a starting style. */
+    .fancy::backdrop {
+      background: rgb(10 12 20 / 0);
+      transition: background .3s, overlay .3s allow-discrete, display .3s allow-discrete;
+    }
+    .fancy[open]::backdrop { background: rgb(10 12 20 / .5); }
+    @starting-style {
+      .fancy[open]::backdrop { background: rgb(10 12 20 / 0); }
+    }
+
+    /* =====================================================================
+       2b. REAL-WORLD USE CASE: list items that animate in when inserted
+       ===================================================================== */
+
+    .notifications { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .5rem; }
+    .notifications li {
+      display: flex; gap: .6rem; align-items: center;
+      padding: .7rem .9rem; border-radius: 10px;
+      background: var(--surface-2); border-left: 4px solid var(--accent);
+      /* background has a longer duration: the new item "flashes" and then calms down. */
+      transition: opacity .4s, translate .4s, background 1.5s;
+    }
+    /* A freshly inserted element also has no previous style. @starting-style
+       gives it one, so every new <li> slides in from the left with a highlight.
+       The script only calls list.prepend(li); there is no animation code in JS. */
+    @starting-style {
+      .notifications li { opacity: 0; translate: -24px 0; background: var(--accent-soft); }
+    }
+    .notifications li span { flex: 1; }
+    .notifications li small { color: var(--muted); }
+  </style>
+</head>
+<body data-demo="starting" data-base="../">
+<!--
+  DEMO: @starting-style
+  Shows how to animate elements that appear from display: none, open in the top layer, or are newly inserted.
+
+  Section 1 (core concept): two boxes with the same transition. Click "Toggle boxes".
+    Left (no starting style): pops in, but fades out.
+    Right (with starting style): fades in and fades out.
+
+  Section 2 (real-world use case):
+    a) Open the dialog or the popover: both fade and scale in, and also animate out when closed.
+    b) Click "+ New notification": each new list item slides in with a short highlight.
+
+  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+-->
+<main>
+  <p class="eyebrow">CSS</p>
+  <h1><code>@starting-style</code></h1>
+  <p class="lead">
+    CSS transitions need a "before" value. An element that was <code>display: none</code>, or that you just inserted,
+    has no before value, so it pops in. <code>@starting-style</code> defines the style it animates <em>from</em>.
+    Together with <code>transition-behavior: allow-discrete</code>, you can now animate both entry and exit.
+  </p>
+
+  <!-- ===== 1. Core concept: with vs without @starting-style ===== -->
+  <section class="block">
+    <h2><span class="step">1</span> Core concept: the same transition, with and without <code>@starting-style</code></h2>
+    <p>Both boxes have the same transition. Click "Toggle": the left box pops in but fades out. The right box fades both in and out.</p>
+    <div class="split">
+      <div class="demo">
+        <!-- The button toggles the .show class on both boxes at the same time (script at the end). -->
+        <div class="row" style="margin-bottom:1rem"><button id="toggle" class="primary">Toggle boxes</button></div>
+        <div class="compare">
+          <!-- Left: class "box" only. No starting style, so the entry is instant. -->
+          <div class="lane"><h3>Without @starting-style</h3><div class="box">Pops in 😐</div></div>
+          <!-- Right: extra class "with" matches the starting-style rule, so the entry animates. -->
+          <div class="lane"><h3>With @starting-style</h3><div class="box with">Fades in 😎</div></div>
+        </div>
+      </div>
+      <!-- On-screen code sample. shared.js turns this block into a pre element. -->
+      <script type="text/plain" class="code" data-lang="css">
+        .box {
+          display: none;
+          opacity: 0;
+          transition: opacity .5s,
+                      display .5s allow-discrete;  /* keep it visible while fading out */
+        }
+        .box.show {
+          display: block;
+          opacity: 1;
+        }
+
+        @starting-style {
+          .box.show { opacity: 0; }   /* "from" value for the entry */
+        }
+      </script>
+    </div>
+  </section>
+
+  <!-- ===== 2. Real-world use case: animated dialogs, popovers and new list items ===== -->
+  <section class="block">
+    <h2><span class="step">2</span> Real-world use case: animated dialogs, popovers and new list items</h2>
+    <p>
+      The dialog, its backdrop and the popover fade and scale in <em>and</em> out, with no animation library.
+      New notifications slide in and flash when you insert them into the DOM.
+    </p>
+    <div class="split">
+      <div class="demo">
+        <div class="row">
+          <!-- Opens the dialog with showModal() (script at the end). -->
+          <button class="primary" id="open-dialog">Open dialog</button>
+          <!-- Opens the popover declaratively with popovertarget (no JavaScript). -->
+          <button popovertarget="pop">Open popover</button>
+          <!-- Inserts a new list item (script at the end). The CSS animates it in. -->
+          <button id="notify">+ New notification</button>
+        </div>
+        <!-- Empty at load. New items are prepended here. -->
+        <ul class="notifications" id="notifications"></ul>
+
+        <!-- Modal dialog with the .fancy entry / exit animation.
+             closedby="any" also closes it on a backdrop click.
+             The form with method="dialog" closes it when its button is clicked. -->
+        <dialog class="fancy" id="dlg" closedby="any">
+          <h3 style="margin-top:0">Smooth, isn't it?</h3>
+          <p class="muted">The dialog and its backdrop animate in and out. Only CSS controls the animation.</p>
+          <form method="dialog"><button class="primary">Close</button></form>
+        </dialog>
+        <!-- Auto popover with the same .fancy animation. It closes on an outside click or Esc. -->
+        <div class="fancy" id="pop" popover>
+          <strong>Animated popover</strong>
+          <p class="muted" style="margin:.3rem 0 0">Click outside to see the exit animation.</p>
+        </div>
+      </div>
+      <!-- On-screen code samples for section 2. -->
+      <div class="stack">
+        <script type="text/plain" class="code" data-lang="css">
+          dialog, [popover] {
+            opacity: 0; scale: .92;
+            transition: opacity .3s, scale .3s,
+                        overlay .3s allow-discrete,  /* stay in top layer */
+                        display .3s allow-discrete;  /* while animating out */
+          }
+          dialog[open], [popover]:popover-open { opacity: 1; scale: 1; }
+
+          @starting-style {
+            dialog[open], [popover]:popover-open { opacity: 0; scale: .92; }
+          }
+        </script>
+        <script type="text/plain" class="code" data-lang="css">
+          .notifications li { transition: opacity .4s, translate .4s; }
+
+          @starting-style {
+            .notifications li { opacity: 0; translate: -24px 0; }
+          }
+          /* list.append(li) now animates. No JS animation code. */
+        </script>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Talking points for the presenter ===== -->
+  <section class="notes">
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Entry and exit animations for <code>display: none</code> elements, dialogs and popovers, without timers or <code>animationend</code> listeners.</li>
+      <li>Newly inserted elements animate automatically. You do not need to "add the class on the next frame".</li>
+      <li><code>overlay</code> keeps a closing dialog or popover in the top layer until its exit animation ends.</li>
+      <li>Progressive enhancement: browsers without support skip the animation and still work.</li>
+      <li><code>@starting-style</code> is Baseline in all major browsers since 2024. Firefox does not support transitions on <code>overlay</code>, so exits there can be shorter.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ===== Section 1: toggle both boxes =====
+  // The script only flips a class. Every animation comes from the CSS.
+  document.getElementById('toggle').addEventListener('click', () =>
+    document.querySelectorAll('.box').forEach((b) => b.classList.toggle('show')));
+
+  // ===== Section 2a: open the dialog =====
+  // showModal() adds the [open] attribute and puts the dialog in the top layer.
+  // The CSS (.fancy, [open], @starting-style) animates the change.
+  const dlg = document.getElementById('dlg');
+  document.getElementById('open-dialog').addEventListener('click', () => dlg.showModal());
+
+  // ===== Section 2b: insert notifications =====
+  const list = document.getElementById('notifications');
+  // Demo scaffolding: sample messages, used in a loop.
+  const samples = [
+    ['💬', 'Dana commented on your design'],
+    ['✅', 'Deploy to production succeeded'],
+    ['📦', 'Your order has shipped'],
+    ['👋', 'Eli joined the workspace'],
+  ];
+  let n = 0;
+  document.getElementById('notify').addEventListener('click', () => {
+    const [icon, text] = samples[n++ % samples.length];
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${icon}</b><span>${text}</span><small>just now</small>`;
+    list.prepend(li);                    // the CSS above animates it in
+    // Keep at most 4 items, so the demo area does not grow forever.
+    // Removed items disappear at once: @starting-style covers entry, not removal.
+    if (list.children.length > 4) list.lastElementChild.remove();
+  });
+</script>
+<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<script src="../assets/shared.js"></script>
+</body>
+</html>

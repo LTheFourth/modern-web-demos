@@ -6,27 +6,36 @@
   <title>View Transitions · Modern Web Demos</title>
   <link rel="stylesheet" href="../assets/shared.css">
   <style>
-    /* ===== 1. Core concept: one box, two states ===== */
+    /* ===== 1. Core concept: move a card to the other list ===== */
 
-    /* The stage is only a container that moves the box around (demo layout). */
-    .vt-stage {
-      display: flex; height: 220px; padding: 1rem;
-      border-radius: 10px; background: var(--surface-2);
-    }
-    .vt-box {
-      /* view-transition-name gives the box its own snapshot during a transition.
-         The browser then morphs it (position, size, shape) from the old state
-         to the new state. Without a name, the box is part of the page snapshot
-         and only cross-fades. Each name must be unique on the page. */
-      view-transition-name: demo-box;
-      display: grid; place-items: center;
-      width: 90px; height: 90px; border-radius: 14px;
-      background: var(--accent); color: var(--accent-contrast); font-weight: 700;
-    }
-    /* State B: the class that the buttons toggle. The box moves to the
-       bottom-right corner and changes size, radius and color. */
-    .vt-stage.alt { justify-content: flex-end; align-items: flex-end; }
-    .vt-stage.alt .vt-box { width: 220px; height: 130px; border-radius: 60px; background: #ec4899; color: #fff; }
+    /* The two option checkboxes (demo layout). */
+    .vt-options { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-bottom: 1rem; }
+    .vt-options label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+
+    /* Two-column task board (demo layout, no feature involved). */
+    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .col { padding: .8rem; border-radius: 10px; background: var(--surface-2); }
+    .col h3 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    /* min-height: the columns keep their height when cards move, so only the cards change. */
+    .col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; align-content: start; min-height: 12.5rem; }
+    .task { width: 100%; text-align: left; border-radius: 8px; }
+    /* A card in "Done" looks finished. The view transition cross-fades this style change too. */
+    #done .task { text-decoration: line-through; color: var(--muted); }
+    /* NOTE: each <li> has an inline, unique view-transition-name (task-1, task-2 ...).
+       The name lets the browser follow ONE card from its old place to its new place.
+       This is something a CSS transition cannot do: the card gets a new parent element. */
+
+    /* The 3 steps of a view transition, shown under the board. */
+    .vt-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+    .vt-steps li { padding: .55rem .7rem; border-radius: 8px; border: 1px solid var(--border); font-size: .85rem; }
+    .vt-steps b { display: block; }
+
+    /* Slow motion: the script puts the "slow" class on <html> only during a section 1
+       transition. The ::view-transition-* pseudo-elements belong to <html>, so this
+       selector slows down every part of that transition. */
+    html.slow::view-transition-group(*),
+    html.slow::view-transition-old(*),
+    html.slow::view-transition-new(*) { animation-duration: 2s; }
 
     /* ===== 2. Real-world use case: gallery with filter + shared-element detail ===== */
 
@@ -76,12 +85,13 @@
   What it shows: document.startViewTransition() animates between two DOM states.
   Elements with the same view-transition-name morph from the old state to the new state.
 
-  Section 1 (core concept): the same class toggle, once instant and once wrapped
-  in startViewTransition(). Only the wrapped version animates.
+  Section 1 (core concept): a small task board. A click moves a card to the other list.
+  With the checkbox "Use startViewTransition()" on, the card flies to its new place.
+  With it off, the same DOM change happens and the card jumps.
   Section 2 (real-world use case): a gallery. Filtering slides the tiles to their
   new places. Clicking a tile morphs its thumbnail into the detail hero.
 
-  Try live: click "Toggle (instant)", then "Toggle with startViewTransition()".
+  Try live: click cards with the checkbox off, then on. Turn on "Slow motion" to explain the steps.
   In the gallery, click the filter chips, then click a tile and then "Back".
   The top bar, prev/next links and support badge come from ../assets/shared.js.
 -->
@@ -94,34 +104,62 @@
     morph from their old position and size to the new one.
   </p>
 
-  <!-- ===== 1. Core concept: the same DOM change, with and without a transition ===== -->
+  <!-- ===== 1. Core concept: move a card, with and without a view transition ===== -->
   <section class="block">
-    <h2><span class="step">1</span> Core concept: the same DOM change, with and without a transition</h2>
-    <p>Both buttons toggle one class. The second button wraps the change in <code>startViewTransition()</code>, so the box morphs.</p>
+    <h2><span class="step">1</span> Core concept: one DOM change, with and without a view transition</h2>
+    <p>
+      Click a card to move it to the other list. The code only moves the element: <code>list.append(card)</code>.
+      Turn the checkbox off and the card jumps. Turn it on and the browser animates the same change.
+    </p>
     <div class="split">
       <div class="demo">
-        <!-- Two buttons run the same update. Only the second wraps it in a view transition. -->
-        <div class="row" style="margin-bottom:1rem">
-          <button id="plain">Toggle (instant)</button>
-          <button id="animated" class="primary">Toggle with startViewTransition()</button>
+        <!-- Options. The script reads both checkboxes on each click. -->
+        <div class="vt-options">
+          <label><input type="checkbox" id="use-vt" checked> Use <code>startViewTransition()</code></label>
+          <label><input type="checkbox" id="slow"> Slow motion</label>
         </div>
-        <!-- The stage gets the "alt" class; the box inside has a view-transition-name, so it morphs. -->
-        <div class="vt-stage" id="stage"><div class="vt-box">Box</div></div>
+        <!-- The board. Each <li> has a UNIQUE view-transition-name, so the browser can follow it. -->
+        <div class="board" id="board">
+          <div class="col">
+            <h3>To do</h3>
+            <ul id="todo">
+              <li style="view-transition-name: task-1"><button class="task">📝 Write the slides</button></li>
+              <li style="view-transition-name: task-2"><button class="task">🧪 Test the demos</button></li>
+              <li style="view-transition-name: task-3"><button class="task">☕ Buy coffee</button></li>
+            </ul>
+          </div>
+          <div class="col">
+            <h3>Done</h3>
+            <ul id="done">
+              <li style="view-transition-name: task-4"><button class="task">📅 Book the room</button></li>
+            </ul>
+          </div>
+        </div>
+        <!-- What the browser does on each animated click. Slow motion makes step 3 easy to see. -->
+        <ol class="vt-steps">
+          <li><b>1. 📸 Snapshot</b>The browser captures the old state.</li>
+          <li><b>2. ✏️ Update</b>Your callback changes the DOM.</li>
+          <li><b>3. 🎬 Animate</b>Each named element moves from old to new.</li>
+        </ol>
       </div>
       <!-- Code shown on screen (shared.js turns these blocks into pre/code). -->
       <div class="stack">
         <script type="text/plain" class="code" data-lang="js">
-          // Instant
-          stage.classList.toggle('alt');
+          const move = () => otherList.append(card);
 
-          // Animated: same update, wrapped
-          document.startViewTransition(() => {
-            stage.classList.toggle('alt');
-          });
+          // Without: the card jumps
+          move();
+
+          // With: the same change, animated
+          document.startViewTransition(move);
+        </script>
+        <script type="text/plain" class="code" data-lang="html">
+          <!-- A unique name, so the browser can follow each card -->
+          <li style="view-transition-name: task-1">…</li>
         </script>
         <script type="text/plain" class="code" data-lang="css">
-          .vt-box { view-transition-name: demo-box; }
-          /* Without a name, the change cross-fades. With a name, it morphs. */
+          /* Optional: style the animation (this is "slow motion") */
+          ::view-transition-group(*) { animation-duration: 2s; }
         </script>
       </div>
     </div>
@@ -205,12 +243,28 @@
   }
 
   // ===== 1. Core concept =====
-  const stage = document.getElementById('stage');
-  // Instant: change the class directly. The box jumps to the new state.
-  document.getElementById('plain').addEventListener('click', () => stage.classList.toggle('alt'));
-  // Animated: the same change, wrapped in a view transition. The box morphs.
-  document.getElementById('animated').addEventListener('click', () =>
-    withTransition(() => stage.classList.toggle('alt')));
+  const todo = document.getElementById('todo');
+  const done = document.getElementById('done');
+  const useVt = document.getElementById('use-vt');
+  const slow = document.getElementById('slow');
+
+  // One listener for all cards (event delegation).
+  document.getElementById('board').addEventListener('click', (e) => {
+    const card = e.target.closest('li');
+    if (!card) return;
+    const otherList = card.parentElement === todo ? done : todo;
+    // The DOM change. It is the same with and without the transition.
+    const move = () => otherList.append(card);
+
+    // Checkbox off: plain DOM change, so the card jumps.
+    if (!useVt.checked) { move(); return; }
+
+    // Checkbox on: the browser snapshots the old state, runs move(), then animates.
+    // "slow" stays on <html> only for this transition, so section 2 keeps normal speed.
+    document.documentElement.classList.toggle('slow', slow.checked);
+    const t = withTransition(move);
+    if (t) t.finished.finally(() => document.documentElement.classList.remove('slow'));
+  });
 
   // ===== 2. Real-world use case =====
   // Demo data only: in a real app this comes from your API or CMS.

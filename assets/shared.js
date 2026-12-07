@@ -121,7 +121,6 @@
               <span class="num">${String(d.n).padStart(2, '0')}</span>
               <strong>${esc(d.title)}</strong>
               <span class="muted">${esc(d.blurb)}</span>
-              <span class="badge ${supported(d) ? 'ok' : 'no'}">${supported(d) ? 'Supported here' : 'Not supported here'}</span>
             </a>`).join('')}
         </div>`;
       list.append(section);

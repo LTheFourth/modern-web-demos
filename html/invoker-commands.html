@@ -6,7 +6,7 @@
   <title>Invoker Commands API · Modern Web Demos</title>
   <!-- Shared deck styles: colors, buttons, code blocks, dialog and popover base look -->
   <link rel="stylesheet" href="../assets/shared.css">
-  <style>
+  <style> 
     /* ===== 1. Core concept ===== */
 
     /* Row of chips that lists the built-in command names */
@@ -45,7 +45,7 @@
   DEMO: Invoker Commands API
   A button says WHICH element it controls (commandfor="id")
   and WHAT to do with it (command="...").
-  The browser handles the click, the accessibility state and the keyboard support.
+  The browser handles the click for you.
 
   Section 1 (core concept): open a dialog and toggle a popover with built-in commands. No JavaScript.
   Section 2 (real-world use): an image editor toolbar. Custom commands fire a "command" event,
@@ -60,7 +60,7 @@
   <h1>Invoker Commands API</h1>
   <p class="lead">
     A button declares <em>which element</em> it controls (<code>commandfor</code>) and <em>what it does</em>
-    (<code>command</code>). The browser wires up the click, the accessibility state and the keyboard support.
+    (<code>command</code>). The browser wires up the click for you.
   </p>
 
   <!-- ===== 1. Core concept: control a dialog and a popover with zero JavaScript ===== -->
@@ -174,7 +174,6 @@
     <ul>
       <li>Removes the "find the element, add a click listener, call a method" boilerplate.</li>
       <li>Built-in commands work before any JavaScript loads, and also in server-rendered pages.</li>
-      <li>The browser sets accessibility state for you, for example <code>aria-expanded</code> on popover invokers.</li>
       <li>Custom <code>--commands</code> separate <em>what triggers</em> an action from <em>who handles</em> it.</li>
       <li>Support: Chrome / Edge 135+, Firefox 144+, Safari 26.2+. Check the badge at the top for this browser.</li>
     </ul>

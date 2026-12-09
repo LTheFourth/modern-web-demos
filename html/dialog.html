@@ -193,7 +193,7 @@
     <h2>Why it matters</h2>
     <ul>
       <li>Replaces modal libraries: no z-index fights, because the top layer is always above the page.</li>
-      <li>Accessibility comes built in: <code>role="dialog"</code>, focus trap, focus returns to the opener, inert background.</li>
+      <li>Focus stays inside the modal, returns to the opener on close, and the page behind is inert.</li>
       <li><code>form method="dialog"</code> gives you a result value with no extra state.</li>
       <li><code>&lt;dialog&gt;</code> is Baseline in all major browsers since 2022. <code>closedby</code> is newer: check support before you rely on it.</li>
     </ul>

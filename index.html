@@ -3,35 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Modern Web Platform · Demos</title>
+  <title>Modern web with native HTML &amp; CSS</title>
+  <!-- Shared deck styles: fonts and base layout -->
   <link rel="stylesheet" href="assets/shared.css">
   <style>
-    header.hero { padding-block: 1rem 1.5rem; }
-    header.hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
-    #demo-list h2 { font-size: 1.2rem; margin: 2.5rem 0 1rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-    .card {
-      display: grid; gap: .4rem; align-content: start;
-      padding: 1.1rem 1.2rem; border-radius: var(--radius);
-      background: var(--surface); border: 1px solid var(--border);
-      color: inherit; text-decoration: none;
-      transition: border-color .15s, translate .15s;
+    /* Title slide: the whole window is one link to the demo list.
+       The background uses the OWT reds, so it looks the same in light and dark mode:
+       - a faint 48px grid (two repeating line gradients)
+       - two soft coral glows (radial gradients)
+       - a deep maroon → red base gradient */
+    .cover {
+      min-height: 100vh; padding: 2rem 8vw;
+      display: grid; place-content: center;
+      color: #ffffff; text-decoration: none;
+      background:
+        repeating-linear-gradient(0deg,  rgb(255 255 255 / .06) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(90deg, rgb(255 255 255 / .06) 0 1px, transparent 1px 48px),
+        radial-gradient(circle at 85% 15%, rgb(229 102 85 / .55), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgb(201 50 39 / .45), transparent 50%),
+        linear-gradient(135deg, #380007 0%, #99211c 60%, #c93227 100%);
     }
-    .card:hover { border-color: var(--accent); translate: 0 -2px; }
-    .card strong { font-size: 1.1rem; }
-    .card .num { font: 600 .8rem/1 var(--mono); color: var(--accent); }
-    .card .muted { font-size: .92rem; }
-    kbd { font: .85em var(--mono); padding: .1em .4em; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); }
+    .cover h1 {
+      margin: 0;
+      font-size: clamp(3rem, 7.5vw, 6rem); line-height: 1.05; letter-spacing: -.03em;
+      text-shadow: 0 2px 24px rgb(20 4 6 / .35);
+    }
+    /* Small hint for the presenter, at the bottom of the window */
+    .hint {
+      position: fixed; inset: auto 0 1.5rem; margin: 0;
+      text-align: center; font-size: .85rem; color: rgb(255 255 255 / .7);
+      pointer-events: none;   /* clicks go through to the cover link */
+    }
   </style>
 </head>
-<body>
-  <main>
-    <header class="hero">
-      <p class="eyebrow">Presentation demos</p>
-      <h1>The modern web platform, without the libraries</h1>
-    </header>
-    <div id="demo-list"></div>
-  </main>
+<!-- The title page. It is index.html, so it opens first at the site address.
+     data-demo="title": shared.js adds the → key, which opens the demo list (demos.html) -->
+<body data-demo="title">
+  <a class="cover" href="demos.html">
+    <h1>Modern web with<br>native HTML &amp; CSS</h1>
+  </a>
+  <p class="hint">Click or press → to continue</p>
   <script src="assets/shared.js"></script>
 </body>
 </html>

@@ -1,8 +1,9 @@
 // Shared helpers for every demo page:
 //  - injects the top bar (back link, prev/next)
 //  - turns <script type="text/plain" class="code"> blocks into readable code
-//  - ← / → keys move between demos (handy while presenting)
-//  - renders the demo list on index.html
+//  - ← / → keys move through the talk (handy while presenting):
+//    index.html (title) → demos.html (demo list) → demo 1 → … → demo 13
+//  - renders the demo list on demos.html
 
 (() => {
   const DEMOS = [
@@ -35,6 +36,9 @@
       blurb: 'One declaration for light and dark colors, driven by color-scheme.' },
   ];
 
+  // Order of the talk for the ← / → keys: the title page, the demo list, then the demos.
+  const TALK = [{ id: 'title', file: 'index.html' }, { id: 'demos', file: 'demos.html' }, ...DEMOS];
+
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // Theme chosen on the light-dark() page applies to every page.
@@ -62,7 +66,7 @@
   const body = document.body;
   const base = body.dataset.base ?? '';
 
-  // ---------- Demo page: top bar + keyboard navigation ----------
+  // ---------- Demo pages: top bar ----------
   const index = DEMOS.findIndex((d) => d.id === body.dataset.demo);
   if (index >= 0) {
     const demo = DEMOS[index];
@@ -72,13 +76,19 @@
     const bar = document.createElement('nav');
     bar.className = 'topbar';
     bar.innerHTML = `
-      <a href="${base}index.html">← All demos</a>
+      <a href="${base}demos.html">← All demos</a>
       <span class="crumb">${demo.group} · ${index + 1} / ${DEMOS.length}</span>
       <span class="spacer"></span>
       ${prev ? `<a href="${base}${prev.file}" title="Previous (←)">‹ ${esc(prev.title)}</a>` : ''}
       ${next ? `<a href="${base}${next.file}" title="Next (→)">${esc(next.title)} ›</a>` : ''}`;
     body.prepend(bar);
+  }
 
+  // ---------- Every page of the talk: ← / → keys ----------
+  const step = TALK.findIndex((d) => d.id === body.dataset.demo);
+  if (step >= 0) {
+    const prev = TALK[step - 1];
+    const next = TALK[step + 1];
     const somethingOpen = () => {
       try { return !!document.querySelector('dialog[open], :popover-open'); }
       catch { return !!document.querySelector('dialog[open]'); }

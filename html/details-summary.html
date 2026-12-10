@@ -61,10 +61,10 @@
   Several details elements with the same name attribute form an exclusive accordion: only one can be open.
 
   Section 1 (core concept): independent details elements, then an exclusive accordion (name="step").
-  Section 2 (real-world use): an animated FAQ with a custom marker and a toggle event for analytics.
+  Section 2 (real-world use): an animated FAQ with a custom marker.
 
   Try live: open two independent items, then click through the accordion steps.
-  In the FAQ, open questions and look at the analytics line. Press Ctrl + F and search for "refund".
+  In the FAQ, open a few questions. Press Ctrl + F and search for "refund".
 -->
 <!-- data-demo and data-base are read by shared.js (top bar, arrow-key navigation) -->
 <main>
@@ -86,7 +86,7 @@
              The summary is the always-visible label. Everything after it is the hidden content. -->
         <details>
           <summary>What is a disclosure widget?</summary>
-          <p>Content that you can show and hide. Keyboard and screen-reader support are built in.</p>
+          <p>Content that you can show and hide. Keyboard support is built in.</p>
         </details>
         <details>
           <summary>Can several be open at once?</summary>
@@ -127,42 +127,38 @@
     </div>
   </section>
 
-  <!-- ===== 2. Real-world use case: animated FAQ with analytics ===== -->
+  <!-- ===== 2. Real-world use case: animated FAQ ===== -->
   <section class="block">
-    <h2><span class="step">2</span> Real-world use case: animated FAQ with analytics</h2>
+    <h2><span class="step">2</span> Real-world use case: animated FAQ</h2>
     <p>
-      A custom <code>+</code> marker, a smooth height animation with <code>::details-content</code>,
-      and a <code>toggle</code> event to track which questions users open.
+      A custom <code>+</code> marker and a smooth height animation with <code>::details-content</code>.
       Try <strong>Ctrl + F</strong> for "refund": the browser opens the closed answer that contains it.
     </p>
     <div class="split">
       <div class="demo">
         <!-- name="faq": exclusive accordion, so only one answer is open at a time.
-             data-topic is the label that the analytics script records.
              The "returns" answer contains the word "refund" for the find-in-page demo:
              in Chromium, find-in-page opens a closed details element that contains the match. -->
         <div class="faq" id="faq">
-          <details name="faq" data-topic="shipping">
+          <details name="faq">
             <summary>How long does shipping take?</summary>
             <div class="answer">Orders ship within 24 hours. Delivery takes 2–4 business days inside the EU.</div>
           </details>
-          <details name="faq" data-topic="returns">
+          <details name="faq">
             <summary>Can I return a product?</summary>
             <div class="answer">Yes. You can return any item within 30 days. We send your refund to the original payment method.</div>
           </details>
-          <details name="faq" data-topic="payment">
+          <details name="faq">
             <summary>Which payment methods do you accept?</summary>
             <div class="answer">Credit and debit cards, PayPal, TWINT and bank transfer.</div>
           </details>
-          <details name="faq" data-topic="support">
+          <details name="faq">
             <summary>How do I contact support?</summary>
             <div class="answer">Use the chat in the bottom corner, Monday to Friday, 08:00–18:00 CET.</div>
           </details>
         </div>
-        <!-- Demo scaffolding: shows the open count per topic, in place of a real analytics service -->
-        <output id="analytics">Analytics: no questions opened yet</output>
       </div>
-      <!-- Code shown on screen (CSS and JS). Do not edit for comments. -->
+      <!-- Code shown on screen (CSS). Do not edit for comments. -->
       <div class="stack">
         <script type="text/plain" class="code" data-lang="css">
           .faq { interpolate-size: allow-keywords; }
@@ -179,12 +175,6 @@
           summary::after { content: "+"; }
           details[open] summary::after { rotate: 45deg; }
         </script>
-        <script type="text/plain" class="code" data-lang="js">
-          // 'toggle' does not bubble, so listen in the capture phase
-          faq.addEventListener('toggle', (e) => {
-            if (e.newState === 'open') track('faq_open', e.target.dataset.topic);
-          }, true);
-        </script>
       </div>
     </div>
   </section>
@@ -200,28 +190,6 @@
   </section>
 </main>
 
-<script>
-  // ===== 2. Real-world use case: track which FAQ questions users open =====
-  // Opening, closing and the accordion behavior need no script. This code only records the opens.
-
-  const faq = document.getElementById('faq');
-  const analytics = document.getElementById('analytics');
-  const counts = {}; // demo scaffolding: open count per topic
-
-  // The "toggle" event fires on a details element after it opens or closes.
-  // It does NOT bubble, so the listener on the container uses the capture phase (third argument: true).
-  faq.addEventListener('toggle', (e) => {
-    // e.newState is "open" or "closed". Count only opens.
-    // (When the accordion closes the previous item, that item fires a "closed" toggle, which we skip.)
-    if (e.newState !== 'open') return;
-    const topic = e.target.dataset.topic;
-    counts[topic] = (counts[topic] || 0) + 1;
-
-    // Demo scaffolding: a real site would send this to its analytics service
-    analytics.textContent = 'Analytics: ' +
-      Object.entries(counts).map(([t, n]) => `${t} ×${n}`).join(' · ');
-  }, true);
-</script>
 <!-- Shared script: top bar, code panels, arrow-key navigation -->
 <script src="../assets/shared.js"></script>
 </body>

@@ -68,12 +68,12 @@
     /* The ::backdrop behind a modal dialog needs the same three pieces:
        a transition (with overlay and display), an open state and a starting style. */
     .fancy::backdrop {
-      background: rgb(10 12 20 / 0);
+      background: rgb(20 4 6 / 0);
       transition: background .3s, overlay .3s allow-discrete, display .3s allow-discrete;
     }
-    .fancy[open]::backdrop { background: rgb(10 12 20 / .5); }
+    .fancy[open]::backdrop { background: rgb(20 4 6 / .5); }
     @starting-style {
-      .fancy[open]::backdrop { background: rgb(10 12 20 / 0); }
+      .fancy[open]::backdrop { background: rgb(20 4 6 / 0); }
     }
 
     /* =====================================================================
@@ -111,7 +111,7 @@
     a) Open the dialog or the popover: both fade and scale in, and also animate out when closed.
     b) Click "+ New notification": each new list item slides in with a short highlight.
 
-  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+  The top bar (back link, previous / next) is injected by assets/shared.js.
 -->
 <main>
   <p class="eyebrow">CSS</p>
@@ -263,7 +263,7 @@
     if (list.children.length > 4) list.lastElementChild.remove();
   });
 </script>
-<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<!-- Shared deck script: top bar, code blocks, arrow-key navigation. -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

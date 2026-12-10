@@ -53,7 +53,7 @@
 
   Try live: open the dialog, toggle the popover, then click the toolbar buttons and look at the log line.
 -->
-<!-- data-demo tells shared.js which demo this is (top bar, support badge, arrow-key navigation).
+<!-- data-demo tells shared.js which demo this is (top bar, arrow-key navigation).
      data-base is the path back to the site root. -->
 <main>
   <p class="eyebrow">HTML</p>
@@ -175,7 +175,7 @@
       <li>Removes the "find the element, add a click listener, call a method" boilerplate.</li>
       <li>Built-in commands work before any JavaScript loads, and also in server-rendered pages.</li>
       <li>Custom <code>--commands</code> separate <em>what triggers</em> an action from <em>who handles</em> it.</li>
-      <li>Support: Chrome / Edge 135+, Firefox 144+, Safari 26.2+. Check the badge at the top for this browser.</li>
+      <li>Support: Chrome / Edge 135+, Firefox 144+, Safari 26.2+.</li>
     </ul>
   </section>
 </main>
@@ -213,7 +213,7 @@
     log.textContent = `Last command: ${event.command} (from the “${label}” button)`;
   });
 </script>
-<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<!-- Shared script: top bar, code panels, arrow-key navigation -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

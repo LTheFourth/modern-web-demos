@@ -22,7 +22,7 @@
     body:has(dialog[open]:modal) { overflow: hidden; }
 
     /* ::backdrop is the layer between a modal dialog and the page. It exists only for showModal(). */
-    dialog::backdrop { background: rgb(10 12 20 / .55); backdrop-filter: blur(3px); }
+    dialog::backdrop { background: rgb(20 4 6 / .55); backdrop-filter: blur(3px); }
 
     /* ===== 2. Real-world use case: file list ===== */
     .files { list-style: none; margin: 0; padding: 0; }
@@ -55,7 +55,7 @@
   Try live: open both dialogs, press Tab and Esc in the modal, click the backdrop,
   then delete a file and cancel another one.
 -->
-<!-- data-demo and data-base are read by shared.js (top bar, support badge, arrow-key navigation) -->
+<!-- data-demo and data-base are read by shared.js (top bar, arrow-key navigation) -->
 <main>
   <p class="eyebrow">HTML</p>
   <h1>Native <code>&lt;dialog&gt;</code></h1>
@@ -251,7 +251,7 @@
     }
   });
 </script>
-<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<!-- Shared script: top bar, code panels, arrow-key navigation -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

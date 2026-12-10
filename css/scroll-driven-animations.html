@@ -30,7 +30,7 @@
     /* ===== 2. Real-world use case: article page ===== */
     .reading-progress {
       position: fixed; inset: 0 0 auto 0; z-index: 50; height: 5px;   /* fixed to the top edge of the window */
-      background: linear-gradient(90deg, var(--accent), #ec4899);
+      background: linear-gradient(90deg, #99211c, #e56655);
       /* scaleX(0) is the default: without support, the bar stays invisible
          instead of showing a full, meaningless bar. */
       transform-origin: left; transform: scaleX(0);
@@ -230,11 +230,11 @@
       <li>Replaces scroll listeners, <code>IntersectionObserver</code> reveal code and libraries such as ScrollMagic or GSAP ScrollTrigger for common effects.</li>
       <li>Can run off the main thread, so effects stay smooth while JavaScript is busy.</li>
       <li>Use <code>@supports (animation-timeline: scroll())</code> so unsupported browsers show content without the effect.</li>
-      <li>Supported in Chromium (115+) and Safari (26+). Firefox has it behind a flag. Check the badge before you present.</li>
+      <li>Supported in Chromium (115+) and Safari (26+). Firefox has it behind a flag.</li>
     </ul>
   </section>
 </main>
-<!-- Shared helpers: top bar, support badge, code blocks, arrow-key navigation. -->
+<!-- Shared helpers: top bar, code blocks, arrow-key navigation. -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

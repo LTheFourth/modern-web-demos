@@ -30,7 +30,7 @@
       padding: 1.5rem;
     }
     /* Popovers also get a ::backdrop. Here it dims the page behind the drawer. */
-    #drawer::backdrop { background: rgb(10 12 20 / .35); }
+    #drawer::backdrop { background: rgb(20 4 6 / .35); }
     #drawer h3 { margin-top: 0; }
     #drawer label { display: flex; justify-content: space-between; padding: .7rem 0; border-bottom: 1px solid var(--border); }
 
@@ -66,7 +66,7 @@
   Try live: open the auto popover and click outside it. Open the manual popover and click outside it: it stays.
   Then open the drawer and fire a few toasts.
 -->
-<!-- data-demo and data-base are read by shared.js (top bar, support badge, arrow-key navigation) -->
+<!-- data-demo and data-base are read by shared.js (top bar, arrow-key navigation) -->
 <main>
   <p class="eyebrow">HTML</p>
   <h1>Popover API</h1>
@@ -152,11 +152,11 @@
           el.className = 'toast';
           el.textContent = message;
           toasts.append(el);
-          if (!toasts.matches(':popover-open')) toasts.showPopover();
+          if (toasts.children.length === 1) toasts.showPopover();   // first message: open
 
           setTimeout(() => {
             el.remove();
-            if (!toasts.children.length) toasts.hidePopover();
+            if (toasts.children.length === 0) toasts.hidePopover(); // last message: close
           }, 3000);
         }
       </script>
@@ -213,13 +213,13 @@
     el.textContent = messages[type];
     toasts.append(el);
 
-    // Open the container only if it is closed. showPopover() on an open popover throws an error.
-    if (!toasts.matches(':popover-open')) toasts.showPopover();
+    // The first message opens the container. The next ones go into the open container.
+    if (toasts.children.length === 1) toasts.showPopover();
 
-    // Remove the message after 3 seconds. Close the container when the stack is empty.
+    // Remove the message after 3 seconds. The last message closes the container.
     setTimeout(() => {
       el.remove();
-      if (!toasts.children.length) toasts.hidePopover();
+      if (toasts.children.length === 0) toasts.hidePopover();
     }, 3000);
   }
 
@@ -227,7 +227,7 @@
   document.querySelectorAll('[data-toast]').forEach((btn) =>
     btn.addEventListener('click', () => toast(btn.dataset.toast)));
 </script>
-<!-- Shared script: top bar, support badge, code panels, arrow-key navigation -->
+<!-- Shared script: top bar, code panels, arrow-key navigation -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

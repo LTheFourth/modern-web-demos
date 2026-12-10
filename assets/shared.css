@@ -7,20 +7,20 @@
 :root {
   color-scheme: light dark;
 
-  --bg:        light-dark(#f6f7fb, #0f1117);
-  --surface:   light-dark(#ffffff, #181b24);
-  --surface-2: light-dark(#eef0f6, #232735);
-  --text:      light-dark(#1b1d25, #e8eaf2);
-  --muted:     light-dark(#5b6070, #a0a6b9);
-  --border:    light-dark(#dcdfea, #30364a);
-  --accent:    light-dark(#4f46e5, #8f8aff);
-  --accent-soft: light-dark(#e8e7ff, #2b2a52);
-  --accent-contrast: light-dark(#ffffff, #10121a);
+  --bg:        light-dark(#fbf7f6, #140406);
+  --surface:   light-dark(#ffffff, #1f0f10);
+  --surface-2: light-dark(#f5f0ef, #2a1718);
+  --text:      light-dark(#140406, #f3eded);
+  --muted:     light-dark(#666666, #b3a6a7);
+  --border:    light-dark(#dcd9da, #3d2a2b);
+  --accent:    light-dark(#99211c, #e56655);
+  --accent-soft: light-dark(#fdf0ed, #3a1513);
+  --accent-contrast: light-dark(#ffffff, #140406);
   --ok:        light-dark(#15803d, #4ade80);
   --warn:      light-dark(#b45309, #fbbf24);
-  --danger:    light-dark(#c02626, #f87171);
+  --danger:    light-dark(#c93227, #f87171);
   --danger-contrast: light-dark(#ffffff, #1d0b0b);
-  --code-bg:   light-dark(#f2f3f8, #0b0d13);
+  --code-bg:   light-dark(#f7f2f1, #0e0304);
 
   --radius: 12px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -53,17 +53,6 @@ body { margin: 0; }
 .topbar .crumb { color: var(--muted); }
 .topbar .spacer { flex: 1; }
 
-.badge {
-  display: inline-flex; align-items: center; gap: .45rem;
-  padding: .2rem .65rem; border-radius: 999px;
-  font-size: .8rem; border: 1px solid var(--border); background: var(--surface);
-}
-.badge::before {
-  content: ""; width: .55rem; height: .55rem; border-radius: 50%;
-  background: var(--muted);
-}
-.badge.ok::before { background: var(--ok); }
-.badge.no::before { background: var(--danger); }
 
 /* ---------- Page layout ---------- */
 main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
@@ -176,4 +165,4 @@ dialog, [popover] {
   box-shadow: 0 20px 50px rgb(0 0 0 / .25);
 }
 dialog { max-width: min(30rem, 92vw); }
-dialog::backdrop { background: rgb(10 12 20 / .5); }
+dialog::backdrop { background: rgb(20 4 6 / .5); }

@@ -13,16 +13,16 @@
       /* light-dark(A, B): the browser uses A when the element's used
          color-scheme is light, and B when it is dark. Both panels share
          these rules; only the inline color-scheme on each panel differs. */
-      background: light-dark(#ffffff, #1e1f2b);
-      color:      light-dark(#1e1f2b, #f1f1f6);
-      border: 1px solid light-dark(#d9dbe5, #3a3d50);
+      background: light-dark(#ffffff, #1f0f10);
+      color:      light-dark(#140406, #f3eded);
+      border: 1px solid light-dark(#dcd9da, #3d2a2b);
     }
     .panel h3 { margin: 0 0 .6rem; font-size: .95rem; }
     .panel .swatch {
       display: inline-block; padding: .2rem .6rem; border-radius: 6px; font-size: .85rem; font-weight: 600;
-      /* The same pattern for a badge: light blue on light, dark blue on dark. */
-      background: light-dark(#dbeafe, #1e3a8a);
-      color:      light-dark(#1e3a8a, #dbeafe);
+      /* The same pattern for a badge: light red on light, dark red on dark. */
+      background: light-dark(#fdf0ed, #99211c);
+      color:      light-dark(#99211c, #fdf0ed);
     }
     /* Native inputs need no styling here: color-scheme alone makes the browser
        draw them in light or dark style. */
@@ -117,8 +117,8 @@
         }
 
         .panel {
-          background: light-dark(#ffffff, #1e1f2b);
-          color:      light-dark(#1e1f2b, #f1f1f6);
+          background: light-dark(#ffffff, #1f0f10);
+          color:      light-dark(#140406, #f3eded);
         }
 
         /* Before: every color written twice */
@@ -161,9 +161,9 @@
         <script type="text/plain" class="code" data-lang="css">
           :root {
             color-scheme: light dark;
-            --surface: light-dark(#ffffff, #181b24);
-            --text:    light-dark(#1b1d25, #e8eaf2);
-            --accent:  light-dark(#4f46e5, #8f8aff);
+            --surface: light-dark(#ffffff, #1f0f10);
+            --text:    light-dark(#140406, #f3eded);
+            --accent:  light-dark(#99211c, #e56655);
           }
 
           :root[data-theme="light"] { color-scheme: light; }
@@ -202,9 +202,9 @@
   const radios = document.querySelectorAll('input[name="theme"]');
   const schemeNow = document.getElementById('scheme-now');
 
-  // Restore the saved choice ("system" when nothing is saved).
+  // Restore the saved choice ("light" when nothing is saved, the same default as shared.js).
   // The key "demo-theme" is the same one that shared.js reads on every page.
-  const current = localStorage.getItem('demo-theme') || 'system';
+  const current = localStorage.getItem('demo-theme') || 'light';
   radios.forEach((r) => { r.checked = r.value === current; });
   // Apply it now: this script runs before shared.js, and showScheme() below
   // must read the correct scheme on the first paint of the label.
@@ -233,7 +233,7 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', showScheme);
   showScheme();
 </script>
-<!-- Shared helpers: top bar, support badge, code blocks, arrow-key navigation, stored theme. -->
+<!-- Shared helpers: top bar, code blocks, arrow-key navigation, stored theme. -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

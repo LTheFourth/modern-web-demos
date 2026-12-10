@@ -85,7 +85,7 @@
     .product .thumb {
       display: grid; place-items: center;
       aspect-ratio: 16 / 9; border-radius: 8px; font-size: 2.5rem;
-      background: linear-gradient(135deg, #c7d2fe, #fbcfe8);
+      background: linear-gradient(135deg, #fdf0ed, #c1d6db);
     }
     .product h3 { margin: 0; font-size: 1rem; }
     .product p { display: none; margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
@@ -131,7 +131,7 @@
     a two-column grid and a full-width banner. Each card picks its own layout.
     Drag the dashed page mock-up to watch every card adapt on its own.
 
-  The top bar (back link, support badge, previous / next) is injected by assets/shared.js.
+  The top bar (back link, previous / next) is injected by assets/shared.js.
 -->
 <main>
   <p class="eyebrow">CSS</p>
@@ -281,7 +281,7 @@
     size.textContent = `container width: ${Math.round(entry.contentRect.width)}px`;
   }).observe(document.getElementById('resizer'));
 </script>
-<!-- Shared deck script: top bar, support badge, code blocks, arrow-key navigation. -->
+<!-- Shared deck script: top bar, code blocks, arrow-key navigation. -->
 <script src="../assets/shared.js"></script>
 </body>
 </html>

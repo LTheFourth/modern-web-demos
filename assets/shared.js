@@ -28,8 +28,6 @@
       blurb: 'Entry animations for elements that appear from display: none.' },
     { id: 'vt',        group: 'CSS', file: 'css/view-transitions.html',     title: 'View Transitions',
       blurb: 'Animate between two DOM states, including shared-element morphs.' },
-    { id: 'sda',       group: 'CSS', file: 'css/scroll-driven-animations.html', title: 'Scroll-driven Animations',
-      blurb: 'Link animation progress to scroll position, with no scroll listeners.' },
     { id: 'subgrid',   group: 'CSS', file: 'css/subgrid.html',              title: 'Subgrid',
       blurb: 'Nested grids that share the tracks of their parent grid.' },
     { id: 'lightdark', group: 'CSS', file: 'css/light-dark.html',           title: 'light-dark()',
